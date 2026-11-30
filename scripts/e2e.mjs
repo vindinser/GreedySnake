@@ -116,9 +116,9 @@ try {
 
   // ========== 1. 主页 ==========
   const cardCount = await evaluate(`document.querySelectorAll('.game-card').length`)
-  check('主页渲染出 6 张游戏卡片', cardCount === 6, `实际 ${cardCount}`)
+  check('主页渲染出 7 张游戏卡片', cardCount === 7, `实际 ${cardCount}`)
   const cardNames = await evaluate(`[...document.querySelectorAll('.card-name')].map(e => e.textContent).join('|')`)
-  check('卡片包含六款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块', cardNames)
+  check('卡片包含七款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏', cardNames)
   const homeHash = await evaluate(`window.location.hash`)
   check('初始路由为空（视作主页）', homeHash === '', `hash=${homeHash}`)
   await shot('01-home.png')
@@ -479,7 +479,93 @@ try {
   const bkThemeOff = await evaluate(`!document.body.classList.contains('theme-breakout')`)
   check('返回主页后打砖块主题已移除', bkThemeOff === true)
 
-  // ========== 15. 全程无异常 ==========
+  // ========== 15. 生命游戏 ==========
+  await evaluate(`window.location.hash = '#/conway'`)
+  await sleep(500)
+  const lifeMounted = await evaluate(`!!document.querySelector('#gameContent .life')`)
+  check('生命游戏挂载成功', lifeMounted === true)
+  const lifeTheme = await evaluate(`document.body.classList.contains('theme-life')`)
+  check('生命游戏应用 theme-life 主题', lifeTheme === true)
+  const lifeCanvas = await evaluate(`(() => {
+    const c = document.getElementById('canvas')
+    return c ? c.width + 'x' + c.height : 'none'
+  })()`)
+  check('生命游戏画布已分配尺寸', lifeCanvas !== 'none' && !lifeCanvas.startsWith('0'), lifeCanvas)
+
+  const hudValues = `() => [...document.querySelectorAll('#hudSlot .gs-hud-value')].map(e => e.textContent).join(',')`
+  const initialHud = await evaluate(`(${hudValues})()`)
+  check('初始计数为 0 代 0 活细胞', initialHud === '0,0', initialHud)
+
+  // 点一个格子：应该点亮一格
+  await evaluate(`(() => {
+    const c = document.getElementById('canvas')
+    const r = c.getBoundingClientRect()
+    c.dispatchEvent(new PointerEvent('pointerdown', {
+      clientX: r.left + r.width * 0.3, clientY: r.top + r.height * 0.3, bubbles: true
+    }))
+  })()`)
+  await sleep(200)
+  const afterClick = await evaluate(`(${hudValues})()`)
+  check('点格子可以点亮一格', afterClick.endsWith(',1'), afterClick)
+
+  // 选中滑翔机图案后点棋盘：应该放置 5 格
+  await evaluate(`[...document.querySelectorAll('.life-pattern')].find(b => b.textContent.includes('滑翔机')).click()`)
+  await sleep(200)
+  await evaluate(`(() => {
+    const c = document.getElementById('canvas')
+    const r = c.getBoundingClientRect()
+    c.dispatchEvent(new PointerEvent('pointerdown', {
+      clientX: r.left + r.width * 0.6, clientY: r.top + r.height * 0.6, bubbles: true
+    }))
+  })()`)
+  await sleep(200)
+  const afterPattern = await evaluate(`(${hudValues})()`)
+  check('放置滑翔机图案（+5 格）', afterPattern.endsWith(',6'), afterPattern)
+
+  // 随机填充
+  await evaluate(`[...document.querySelectorAll('.life-btn')].find(b => b.textContent.includes('随机')).click()`)
+  await sleep(250)
+  const afterRandom = await evaluate(`(${hudValues})()`)
+  const randomAlive = Number(afterRandom.split(',')[1])
+  check('随机填充后有大量活细胞', randomAlive > 100, `存活 ${randomAlive}`)
+
+  // 画布像素：背景、亮起的细胞、以及辉光带来的渐变层次
+  const lifePalette = await evaluate(`new Promise(resolve => {
+    requestAnimationFrame(() => {
+      const c = document.getElementById('canvas')
+      const ctx = c.getContext('2d')
+      const d = ctx.getImageData(0, 0, c.width, c.height).data
+      const counts = {}
+      let bright = 0
+      for (let i = 0; i < d.length; i += 4) {
+        const key = d[i] + ',' + d[i+1] + ',' + d[i+2]
+        counts[key] = (counts[key] || 0) + 1
+        if (d[i] > 140 && d[i+1] > 130 && d[i+2] > 180) bright++
+      }
+      resolve({
+        background: (counts['8,6,15'] || 0) > 1000,
+        bright: bright,
+        colors: Object.keys(counts).length
+      })
+    })
+  })`)
+  check('生命游戏画布已绘制（背景 + 亮起的细胞）', lifePalette.background && lifePalette.bright > 200, JSON.stringify(lifePalette))
+  check('辉光渐变产生了丰富的色彩层次', lifePalette.colors > 50, `颜色数 ${lifePalette.colors}`)
+
+  // 播放：代数应当增长
+  await evaluate(`[...document.querySelectorAll('.life-btn')].find(b => b.textContent.includes('播放')).click()`)
+  await sleep(700)
+  const afterPlay = await evaluate(`(${hudValues})()`)
+  const gen = Number(afterPlay.split(',')[0])
+  check('播放后代数在增长', gen > 0, `代数 ${gen}`)
+  await shot('09-conway.png')
+
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(400)
+  const lifeThemeOff = await evaluate(`!document.body.classList.contains('theme-life')`)
+  check('返回主页后生命游戏主题已移除', lifeThemeOff === true)
+
+  // ========== 16. 全程无异常 ==========
   check('全程无未捕获异常', exceptions.length === 0, exceptions.join(' || '))
   check('全程无 console.error', consoleErrors.length === 0, consoleErrors.join(' || '))
 } catch (err) {

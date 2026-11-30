@@ -90,3 +90,58 @@ if (typeof (window as any).ResizeObserver === 'undefined') {
     disconnect() { }
   };
 }
+
+// jsdom 没有 canvas 2D 上下文（getContext 返回 null）。
+// 给一个最小可用桩，让 Canvas 类游戏（打砖块、生命游戏）能在单测里挂载。
+class FakeCanvasContext {
+  fillStyle: string | CanvasGradient | CanvasPattern = '#000';
+  strokeStyle: string | CanvasGradient | CanvasPattern = '#000';
+  lineWidth = 1;
+  font = '10px sans-serif';
+  textAlign: CanvasTextAlign = 'left';
+  globalAlpha = 1;
+  globalCompositeOperation: GlobalCompositeOperation = 'source-over';
+  filter = 'none';
+  imageSmoothingEnabled = true;
+  canvas: unknown = null;
+  save() { }
+  restore() { }
+  setTransform() { }
+  translate() { }
+  scale() { }
+  rotate() { }
+  beginPath() { }
+  closePath() { }
+  moveTo() { }
+  lineTo() { }
+  arc() { }
+  rect() { }
+  roundRect() { }
+  fill() { }
+  stroke() { }
+  fillRect() { }
+  strokeRect() { }
+  clearRect() { }
+  fillText() { }
+  strokeText() { }
+  drawImage() { }
+  clip() { }
+  measureText(_text: string) { return { width: 0 }; }
+  getImageData(_x: number, _y: number, width: number, height: number) {
+    const w = Math.max(0, width);
+    const h = Math.max(0, height);
+    return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h };
+  }
+  putImageData() { }
+  createImageData(width: number, height: number) {
+    const w = Math.max(0, width);
+    const h = Math.max(0, height);
+    return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h };
+  }
+}
+
+const originalGetContext = HTMLCanvasElement.prototype.getContext;
+HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...args: unknown[]) {
+  if (type === '2d') return new FakeCanvasContext() as unknown as CanvasRenderingContext2D;
+  return (originalGetContext as unknown as (...a: unknown[]) => unknown).apply(this, [type, ...args]);
+} as typeof HTMLCanvasElement.prototype.getContext;

@@ -5,6 +5,7 @@ import game2048 from './game2048'
 import minesweeper from './minesweeper'
 import memory from './memory'
 import breakout from './breakout'
+import conway from './conway'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -13,7 +14,8 @@ const games: GameModule[] = [
   game2048,
   minesweeper,
   memory,
-  breakout
+  breakout,
+  conway
 ]
 
 export default games

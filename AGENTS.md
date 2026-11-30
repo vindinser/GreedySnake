@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -71,6 +71,10 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/breakout/logic.ts` | 打砖块 level + brick-layout logic as pure functions |
 | `src/games/breakout/Breakout.ts` | 打砖块 controller: canvas rendering, matter.js bodies, scoring, high score |
 | `src/games/breakout/style.less` | 打砖块 styles (imported by the module, neon-blue theme) |
+| `src/games/conway/index.ts` | 生命游戏 game module: injects the board template, declares `theme: 'life'` |
+| `src/games/conway/logic.ts` | 生命游戏 B3/S23 rules + the classic pattern library as pure functions |
+| `src/games/conway/Conway.ts` | 生命游戏 controller: canvas rendering, evolution loop, bloom, pattern placement |
+| `src/games/conway/style.less` | 生命游戏 styles (imported by the module, violet bioluminescent theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -137,13 +141,15 @@ export class Game {
 - **Turn-based games do not need a game loop**: only games with continuous motion start a `GameLoop`. The smoke test measures timer leaks against a per-mount baseline, not an absolute count. A timed board game (扫雷) uses the loop purely as a stopwatch — the loop's tab-hide auto-pause then pauses the clock for free.
 - **A game that loads a library asynchronously** shows `createLoading()` in its container, resolves the library inside `import()`, and disposes the instance if the user navigated away before it resolved. `matter-js` (打砖块) is the reference implementation — it lands in its own 81 KiB chunk and never enters the main bundle.
 - **Canvas games**: size the backing store for the device pixel ratio (`canvas.width = cssWidth * dpr`) and scale the context with `ctx.setTransform(scale, 0, 0, scale, 0, 0)` so all drawing uses logical coordinates.
+- **Canvas bloom without a shader**: draw the bright elements into a small offscreen canvas, then draw that canvas scaled up with `ctx.filter = 'blur(4px)'` and `globalCompositeOperation = 'lighter'`. 生命游戏 uses this for its glow.
 
 ## Toolchain
 
 - TypeScript 5.9, strict mode, ES2015 target, `module: ESNext`, `moduleResolution: bundler` (matches webpack's resolution: directory index + `exports` maps). `ESNext` module is required for dynamic `import()`
 - Two tsconfigs: `tsconfig.json` covers `src/**` only and is what ts-loader/webpack reads; `tsconfig.test.json` extends it and adds `test/**` + `vitest.config.ts` for `npm run typecheck`
 - Webpack 5 with babel-loader → ts-loader chain; `node_modules` is excluded from babel, so third-party code is not rewritten by core-js
-- Vitest 5 + jsdom for unit and smoke tests; `test/setup.ts` shims what jsdom lacks (layout offsets, AudioContext, matchMedia, ResizeObserver)
+- Vitest 5 + jsdom for unit and smoke tests; `test/setup.ts` shims what jsdom lacks (layout offsets, AudioContext, matchMedia, ResizeObserver, **canvas 2D context**)
+- **Canvas games need a canvas stub in tests** — jsdom's `getContext('2d')` returns null, so a Canvas game would throw on mount. `test/setup.ts` provides a no-op 2D context; without it the Conway smoke test fails and the 打砖块 game (async mount) is never really constructed.
 - Less for styles, PostCSS with `postcss-preset-env` for browser compat
 - Browser baseline is Chrome 108+ (`@babel/preset-env` target). `output.environment` keeps webpack's *runtime* ES5-only — it does not make the app IE10-compatible, since business code is transpiled for modern browsers
 - Code splitting: the default vendor merging in `splitChunks` is disabled, so every dynamic `import()` becomes an independent chunk under `dist/js/`
@@ -156,7 +162,8 @@ export class Game {
 - `test/games-2048.test.ts` — unit tests for the 2048 board rules (merge, one-merge-per-line, no mutation of the input board, dead-board detection)
 - `test/games-minesweeper.test.ts` — unit tests for the 扫雷 board rules (mine count, first-click safety, flood-fill reveal, flagging, win check)
 - `test/games-memory.test.ts` — unit tests for the 翻牌配对 deck rules (card count, each face appears exactly twice, matching)
-- `test/games-breakout.test.ts` — unit tests for the 打砖块 level rules (brick count, layout inside the field, row scoring, paddle clamping)
+- `test/games-breakout.test.ts` — unit tests for the 打砖块 level rules (brick count, layout inside the field, row scoring, paddle clamping) + an async-mount test that actually boots the physics engine
+- `test/games-conway.test.ts` — unit tests for the 生命游戏 B3/S23 rules (birth, survival, death, blinker period, glider translation, stable patterns) and the pattern library
 - `test/smoke.test.ts` — mounts **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

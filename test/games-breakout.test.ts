@@ -12,6 +12,22 @@ import {
   WORLD_WIDTH
 } from '../src/games/breakout/logic'
 
+// 冒烟测试覆盖不到异步挂载的游戏（mount 是同步返回的），这里单独验证物理引擎集成
+describe('打砖块 / 异步挂载', () => {
+  it('物理引擎加载后能创建游戏并销毁', async () => {
+    const { createBreakout } = await import('../src/games/breakout/runtime')
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+
+    const game = await createBreakout(container)
+    expect(container.querySelector('#canvas')).toBeTruthy()
+    expect(container.querySelector('#hudSlot .gs-hud-value')).toBeTruthy()
+
+    game.destroy()
+    document.body.removeChild(container)
+  })
+});
+
 describe('打砖块 / 关卡表', () => {
   it('三关，每关都有图案与球速', () => {
     expect(LEVELS).toHaveLength(3);
