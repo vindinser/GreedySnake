@@ -116,9 +116,9 @@ try {
 
   // ========== 1. 主页 ==========
   const cardCount = await evaluate(`document.querySelectorAll('.game-card').length`)
-  check('主页渲染出 7 张游戏卡片', cardCount === 7, `实际 ${cardCount}`)
+  check('主页渲染出 8 张游戏卡片', cardCount === 8, `实际 ${cardCount}`)
   const cardNames = await evaluate(`[...document.querySelectorAll('.card-name')].map(e => e.textContent).join('|')`)
-  check('卡片包含七款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏', cardNames)
+  check('卡片包含八款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏|五子棋', cardNames)
   const homeHash = await evaluate(`window.location.hash`)
   check('初始路由为空（视作主页）', homeHash === '', `hash=${homeHash}`)
   await shot('01-home.png')
@@ -565,7 +565,76 @@ try {
   const lifeThemeOff = await evaluate(`!document.body.classList.contains('theme-life')`)
   check('返回主页后生命游戏主题已移除', lifeThemeOff === true)
 
-  // ========== 16. 全程无异常 ==========
+  // ========== 16. 五子棋 ==========
+  await evaluate(`window.location.hash = '#/gomoku'`)
+  await sleep(500)
+  const gmMounted = await evaluate(`!!document.querySelector('#gameContent .gm')`)
+  check('五子棋挂载成功', gmMounted === true)
+  const gmTheme = await evaluate(`document.body.classList.contains('theme-gomoku')`)
+  check('五子棋应用 theme-gomoku 主题', gmTheme === true)
+  const gmCanvas = await evaluate(`(() => {
+    const c = document.getElementById('canvas')
+    return c ? c.width + 'x' + c.height : 'none'
+  })()`)
+  check('五子棋画布已分配尺寸', gmCanvas !== 'none' && !gmCanvas.startsWith('0'), gmCanvas)
+
+  const gmHud = `() => [...document.querySelectorAll('#hudSlot .gs-hud-value')].map(e => e.textContent).join(',')`
+  check('开局 0 步、轮到你', (await evaluate(`(${gmHud})()`)) === '0,你', await evaluate(`(${gmHud})()`))
+
+  // 在交叉点上落一子
+  const clickPoint = (row, col) => evaluate(`(() => {
+    const c = document.getElementById('canvas')
+    const r = c.getBoundingClientRect()
+    // 棋盘 15 路：PADDING 22 + i*30，总 464
+    const x = r.left + (22 + ${col} * 30) / 464 * r.width
+    const y = r.top + (22 + ${row} * 30) / 464 * r.height
+    c.dispatchEvent(new PointerEvent('pointerdown', {clientX: x, clientY: y, bubbles: true}))
+  })()`)
+
+  await clickPoint(7, 7)
+  await sleep(1500)
+  const gmAfterMove = await evaluate(`(${gmHud})()`)
+  check('落子后电脑应手（共 2 步）', gmAfterMove.startsWith('2'), gmAfterMove)
+  check('应手后回到你的回合', gmAfterMove.endsWith(',你'), gmAfterMove)
+
+  // 悔棋：撤掉一整回合
+  await evaluate(`[...document.querySelectorAll('.gm-toolbar .gs-btn')].find(b => b.textContent.includes('悔棋')).click()`)
+  await sleep(300)
+  const gmAfterUndo = await evaluate(`(${gmHud})()`)
+  check('悔棋回到 0 步', gmAfterUndo.startsWith('0'), gmAfterUndo)
+
+  // 切换难度
+  await evaluate(`[...document.querySelectorAll('.gm-level')].find(b => b.textContent.includes('困难')).click()`)
+  await sleep(300)
+  const hardActive = await evaluate(`[...document.querySelectorAll('.gm-level')].some(b => b.textContent.includes('困难') && b.className.includes('gm-level--active'))`)
+  check('可以切换电脑难度', hardActive === true)
+
+  // 再落一子，确认画面确实有棋子（棋盘底色 + 黑子 + 白子）
+  await clickPoint(7, 8)
+  await sleep(1800)
+  const gmPixels = await evaluate(`new Promise(resolve => {
+    requestAnimationFrame(() => {
+      const c = document.getElementById('canvas')
+      const ctx = c.getContext('2d')
+      const d = ctx.getImageData(0, 0, c.width, c.height).data
+      let dark = 0
+      let light = 0
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i] < 40 && d[i+1] < 40 && d[i+2] < 40) dark++
+        if (d[i] > 200 && d[i+1] > 200 && d[i+2] > 200) light++
+      }
+      resolve({ dark, light })
+    })
+  })`)
+  check('棋盘上画出了黑白子', gmPixels.dark > 100 && gmPixels.light > 100, JSON.stringify(gmPixels))
+  await shot('10-gomoku.png')
+
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(400)
+  const gmThemeOff = await evaluate(`!document.body.classList.contains('theme-gomoku')`)
+  check('返回主页后五子棋主题已移除', gmThemeOff === true)
+
+  // ========== 17. 全程无异常 ==========
   check('全程无未捕获异常', exceptions.length === 0, exceptions.join(' || '))
   check('全程无 console.error', consoleErrors.length === 0, consoleErrors.join(' || '))
 } catch (err) {

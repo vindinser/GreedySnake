@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -75,6 +75,10 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/conway/logic.ts` | 生命游戏 B3/S23 rules + the classic pattern library as pure functions |
 | `src/games/conway/Conway.ts` | 生命游戏 controller: canvas rendering, evolution loop, bloom, pattern placement |
 | `src/games/conway/style.less` | 生命游戏 styles (imported by the module, violet bioluminescent theme) |
+| `src/games/gomoku/index.ts` | 五子棋 game module: injects the board template, declares `theme: 'gomoku'` |
+| `src/games/gomoku/logic.ts` | 五子棋 win detection + minimax with alpha-beta pruning as pure functions |
+| `src/games/gomoku/Gomoku.ts` | 五子棋 controller: canvas rendering, move history, undo, AI scheduling |
+| `src/games/gomoku/style.less` | 五子棋 styles (imported by the module, warm-wood theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -142,6 +146,7 @@ export class Game {
 - **A game that loads a library asynchronously** shows `createLoading()` in its container, resolves the library inside `import()`, and disposes the instance if the user navigated away before it resolved. `matter-js` (打砖块) is the reference implementation — it lands in its own 81 KiB chunk and never enters the main bundle.
 - **Canvas games**: size the backing store for the device pixel ratio (`canvas.width = cssWidth * dpr`) and scale the context with `ctx.setTransform(scale, 0, 0, scale, 0, 0)` so all drawing uses logical coordinates.
 - **Canvas bloom without a shader**: draw the bright elements into a small offscreen canvas, then draw that canvas scaled up with `ctx.filter = 'blur(4px)'` and `globalCompositeOperation = 'lighter'`. 生命游戏 uses this for its glow.
+- **Board-game AI stays on the main thread but bounded**: 五子棋 searches with minimax + alpha-beta over a *candidate list* (empty cells within two steps of a stone, sorted by threat), not the whole 15×15 board — that is what keeps the branching factor ~12 instead of ~200. A 900 ms deadline aborts the search early so a deep "困难" turn can never freeze the page. Run the search in a `setTimeout(..., 30)` so the "思考中" state paints first; a synchronous search blocks the UI for its whole duration.
 
 ## Toolchain
 
@@ -164,6 +169,7 @@ export class Game {
 - `test/games-memory.test.ts` — unit tests for the 翻牌配对 deck rules (card count, each face appears exactly twice, matching)
 - `test/games-breakout.test.ts` — unit tests for the 打砖块 level rules (brick count, layout inside the field, row scoring, paddle clamping) + an async-mount test that actually boots the physics engine
 - `test/games-conway.test.ts` — unit tests for the 生命游戏 B3/S23 rules (birth, survival, death, blinker period, glider translation, stable patterns) and the pattern library
+- `test/games-gomoku.test.ts` — unit tests for the 五子棋 rules (five-in-a-row in all four directions, blocked runs don't win) and the AI (takes the win, blocks an open four, plays 天元 on an empty board, never mutates the input board)
 - `test/smoke.test.ts` — mounts **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
