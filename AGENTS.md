@@ -31,6 +31,10 @@ The home page is a **two-column card wall** (`grid-template-columns: repeat(2, m
 
 The category chips are **derived from the registry**, not hard-coded: `App.renderFilters()` collects the `category` values actually in use and emits chips in `CATEGORY_LABELS` order, so the 「3D」chip appears by itself once a game declares `category: '3d'`. Filtering toggles `game-card--hidden` and replays a staggered `card-enter` animation on the cards that come back.
 
+**Icon micro-animations use hook classes, not per-game CSS.** A game only marks which part of its `ICON` should move (`<g class="ic-flip">`, `ic-crawl`, `ic-pulse`, `ic-wave`, `ic-bounce`, `ic-blink`); every `@keyframes` lives once in `src/style/index.less`. The game module still owns only "what my icon looks like" — "how icons move" belongs to the home shell, so changing an effect touches one file.
+
+**Highest scores are declared per game, not formatted by the shell.** `GameModule.record = { key, format(value) }` lets each game read its own storage shape (扫雷 picks the fastest of three difficulties, 翻牌配对 the fewest moves, 游龙52式 renders `p0:p1`). The shell only renders the resulting short string as an accent-coloured pill on the card and counts how many games have one for the footer line. `refreshRecords()` re-reads on every return to the home page.
+
 ### Shared core — `src/core/`
 
 Every game builds on these instead of re-implementing timers, input, audio and persistence.
@@ -114,6 +118,7 @@ Theme tokens live as CSS custom properties on `body` (`--gs-accent`, `--gs-surfa
 4. Build on `src/core/` and `src/ui/` — do not re-implement game loops, keyboard handling, audio or persistence.
 5. A game may own its own `.less` (import it from the module). Theme switching goes through the declarative `theme` field, not by adding body classes in `mount()`.
 6. **`category` and `accent` are both required in practice** even though the types mark them optional: the home card wall needs `accent` for its colour (a missing one renders a grey card) and the filter chips need `category` (a missing one hides the game from every category). `accent` must equal the theme's `--gs-accent`.
+7. Declare `record: { key, format }` if the game persists a best score — that is what puts the 「最佳 xx」pill on its card. Return `''` from `format` when there is no record yet.
 
 ### Loading a third-party library
 

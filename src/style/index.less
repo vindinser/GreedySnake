@@ -208,6 +208,7 @@ body {
 
 // 卡片上的小屏幕
 .card-screen {
+  position: relative;
   flex: none;
   height: 96px;
   display: flex;
@@ -226,10 +227,102 @@ body {
   }
 }
 
+// ===== 卡片图标微动效 =====
+// 纯 CSS 实现，不把动画库带进主包。各游戏在自己的 ICON 里给元素挂上对应的钩子类
+.card-screen svg {
+  [class^="ic-"] {
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  // 蛇身缓缓游动
+  .ic-crawl {
+    animation: ic-crawl 2.6s ease-in-out infinite;
+  }
+
+  // 牌面翻面（压扁到接近 0 再展开，读起来像翻牌）
+  .ic-flip {
+    animation: ic-flip 3.4s ease-in-out infinite;
+  }
+
+  // 方块轻轻鼓起
+  .ic-pulse {
+    animation: ic-pulse 2.8s ease-in-out infinite;
+  }
+
+  // 旗子招展
+  .ic-wave {
+    animation: ic-wave 2.4s ease-in-out infinite;
+  }
+
+  // 小球弹跳
+  .ic-bounce {
+    animation: ic-bounce 1.5s ease-in-out infinite;
+  }
+
+  // 细胞明灭
+  .ic-blink {
+    animation: ic-blink 2.2s ease-in-out infinite;
+  }
+}
+
+@keyframes ic-crawl {
+  0%, 100% { transform: translateX(-1px); }
+  50% { transform: translateX(1.5px); }
+}
+
+@keyframes ic-flip {
+  0%, 38% { transform: scaleX(1); }
+  50% { transform: scaleX(0.08); }
+  62%, 100% { transform: scaleX(1); }
+}
+
+@keyframes ic-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.08); }
+}
+
+@keyframes ic-wave {
+  0%, 100% { transform: rotate(-8deg); }
+  50% { transform: rotate(8deg); }
+}
+
+@keyframes ic-bounce {
+  0%, 100% { transform: translateY(0); }
+  45% { transform: translateY(-4px); }
+  70% { transform: translateY(0); }
+}
+
+@keyframes ic-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
 .card-info {
   flex: 1;
   min-width: 0;
   padding: 10px 12px 12px;
+}
+
+// 最高成绩：小屏幕右上角的一枚强调色小标签，没有记录时隐藏（不占布局空间）
+.card-record {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 2px 7px;
+  font-size: 9px;
+  line-height: 1.4;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: #10120f;
+  background: var(--card-accent);
+  border-radius: 999px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+
+  &.card-record--empty {
+    display: none;
+  }
 }
 
 .card-name {

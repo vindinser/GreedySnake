@@ -130,6 +130,19 @@ try {
   })()`)
   check('主页是两列卡片墙', homeLayout.display === 'grid' && homeLayout.columns === 2, JSON.stringify(homeLayout))
 
+  // 所有卡片尺寸一致 —— 中英文混排时 line-height: normal 会给出不同行高，导致卡片高低不齐
+  const sizes = await evaluate(`(() => {
+    const rects = [...document.querySelectorAll('.game-card')].map(c => c.getBoundingClientRect())
+    const w = rects[0].width
+    const h = rects[0].height
+    return {
+      w: Math.round(w),
+      h: Math.round(h),
+      uniform: rects.every(r => Math.abs(r.width - w) < 1 && Math.abs(r.height - h) < 1)
+    }
+  })()`)
+  check('所有卡片尺寸一致', sizes.uniform === true, JSON.stringify(sizes))
+
   // 每张卡片带所属游戏的强调色
   const accents = await evaluate(`[...document.querySelectorAll('.game-card')].map(c => c.style.getPropertyValue('--card-accent'))`)
   check('每张卡片都有强调色', accents.length === 8 && accents.every(a => /^#[0-9a-fA-F]{6}$/.test(a)), accents.join(','))
@@ -157,6 +170,35 @@ try {
   await sleep(350)
   const allCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
   check('切回「全部」恢复 8 款', allCount === 8, `可见 ${allCount}`)
+
+  // 图标微动效：卡片上的 SVG 确实带动画，且不是 none
+  const animated = await evaluate(`[...document.querySelectorAll('.card-screen svg [class^="ic-"]')]
+    .filter(el => { const n = getComputedStyle(el).animationName; return n && n !== 'none' })
+    .map(el => getComputedStyle(el).animationName)`)
+  check('卡片图标都在播放 CSS 动画', animated.length >= 8, `${animated.length} 个：${animated.join(',')}`)
+
+  // 最高成绩标签与底部统计
+  await evaluate(`localStorage.setItem('gs:snake.best', '42')`)
+  await evaluate(`document.querySelectorAll('.game-card')[0].click()`)
+  await sleep(400)
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(400)
+  const snakeBadge = await evaluate(`document.querySelectorAll('.card-record')[0].textContent`)
+  check('卡片显示最高成绩标签', snakeBadge === '最佳 42', snakeBadge)
+  const statsText = await evaluate(`document.getElementById('homeStats').textContent`)
+  check('底部显示游戏总数与纪录数', /共 8 款游戏 · 已创下 \d+ 项纪录/.test(statsText), statsText)
+
+  // 主题 token 进出游戏要复原
+  const baseAccent = await evaluate(`getComputedStyle(document.body).getPropertyValue('--gs-accent').trim()`)
+  await evaluate(`document.querySelectorAll('.game-card')[2].click()`)
+  await sleep(400)
+  const gameAccent = await evaluate(`getComputedStyle(document.body).getPropertyValue('--gs-accent').trim()`)
+  check('进入游戏后 --gs-accent 切到该游戏主题', gameAccent === '#ed9b40', `${baseAccent} -> ${gameAccent}`)
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(400)
+  const backAccent = await evaluate(`getComputedStyle(document.body).getPropertyValue('--gs-accent').trim()`)
+  check('返回主页后 --gs-accent 复原', backAccent === baseAccent, `${gameAccent} -> ${backAccent}`)
+
   await shot('01-home.png')
 
   // ========== 2. 点击进入贪吃蛇：路由与挂载 ==========

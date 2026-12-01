@@ -1,6 +1,7 @@
 import games from '../games'
 import { CATEGORY_LABELS, GameCategory, GameInstance, GameModule } from '../games/types'
 import { audio } from '../core/audio'
+import { storage } from '../core/storage'
 import { createButton, createOverlay } from '../ui'
 
 // 主页路由
@@ -24,6 +25,7 @@ class App {
   homeView!: HTMLElement;
   categoryBar!: HTMLElement;
   gameList!: HTMLElement;
+  homeStats!: HTMLElement;
   // 游戏视图
   gameView!: HTMLElement;
   gameTitle!: HTMLElement;
@@ -40,6 +42,7 @@ class App {
     this.homeView = document.getElementById('homeView')!;
     this.categoryBar = document.getElementById('categoryBar')!;
     this.gameList = document.getElementById('gameList')!;
+    this.homeStats = document.getElementById('homeStats')!;
     this.gameView = document.getElementById('gameView')!;
     this.gameTitle = document.getElementById('gameTitle')!;
     this.gameContent = document.getElementById('gameContent')!;
@@ -69,7 +72,10 @@ class App {
       }
       card.style.setProperty('--i', String(index));
       card.innerHTML = `
-        <div class="card-screen">${game.icon}</div>
+        <div class="card-screen">
+          ${game.icon}
+          <span class="card-record card-record--empty"></span>
+        </div>
         <div class="card-info">
           <div class="card-name">${game.name}</div>
           <div class="card-title">${game.title}</div>
@@ -80,6 +86,41 @@ class App {
       this.gameList.appendChild(card);
     });
     this.applyFilter();
+    this.refreshRecords();
+  }
+
+  // ========== 主页：最高成绩与统计 ==========
+  // 读一个游戏的最高成绩并格式化；没有记录返回空串
+  private recordText(game: GameModule): string {
+    if (!game.record) return '';
+    const value = storage.get<unknown>(game.record.key, null);
+    if (value === null) return '';
+    try {
+      return game.record.format(value) || '';
+    } catch (e) {
+      // 存档格式变了也不该让主页崩掉
+      return '';
+    }
+  }
+
+  // 刷新卡片上的纪录标签与底部统计
+  private refreshRecords() {
+    const cards = this.gameList.querySelectorAll<HTMLElement>('.game-card');
+    cards.forEach((card, index) => {
+      const game = games[index];
+      if (!game) return;
+      const badge = card.querySelector<HTMLElement>('.card-record');
+      if (!badge) return;
+      const text = this.recordText(game);
+      badge.textContent = text ? '最佳 ' + text : '';
+      badge.classList.toggle('card-record--empty', !text);
+    });
+
+    let records = 0;
+    for (const game of games) {
+      if (this.recordText(game)) records++;
+    }
+    this.homeStats.textContent = '共 ' + games.length + ' 款游戏 · 已创下 ' + records + ' 项纪录';
   }
 
   // ========== 主页：分类筛选 ==========
@@ -197,6 +238,8 @@ class App {
     this.gameContent.innerHTML = '';
     this.gameView.classList.remove('show');
     this.homeView.classList.add('show');
+    // 刚玩完可能刷新了纪录，回到主页时重新读一遍
+    this.refreshRecords();
   }
 
   private mountGame(game: GameModule) {

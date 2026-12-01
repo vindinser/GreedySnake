@@ -12,7 +12,7 @@ const ICON = `
     <path d="M13 7v26M20 7v26M27 7v26M7 13h26M7 20h26M7 27h26"/>
   </g>
   <circle cx="13" cy="13" r="5.4" fill="#111"/>
-  <circle cx="27" cy="20" r="5.4" fill="#f4f4f4" stroke="rgba(0,0,0,0.35)"/>
+  <circle cx="27" cy="20" r="5.4" fill="#f4f4f4" stroke="rgba(0,0,0,0.35)" class="ic-pulse"/>
   <circle cx="20" cy="27" r="5.4" fill="#111"/>
 </svg>
 `

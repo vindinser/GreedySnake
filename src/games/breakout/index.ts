@@ -13,7 +13,7 @@ const ICON = `
   <rect x="7" y="14" width="9" height="4" rx="1.5" fill="#ffa94d"/>
   <rect x="17" y="14" width="9" height="4" rx="1.5" fill="#4dabf7"/>
   <rect x="25" y="14" width="8" height="4" rx="1.5" fill="#845ef7"/>
-  <circle cx="20" cy="24" r="3" fill="#ffd43b"/>
+  <circle cx="20" cy="24" r="3" fill="#ffd43b" class="ic-bounce"/>
   <rect x="12" y="30" width="16" height="4" rx="2" fill="#4dabf7"/>
 </svg>
 `
@@ -51,6 +51,10 @@ const breakout: GameModule = {
   // 主题由外壳托管：挂载时加 body.theme-breakout，退出时移除
   theme: 'breakout',
   accent: '#4dabf7',
+  record: {
+    key: 'breakout.best',
+    format: value => (typeof value === 'number' && value > 0 ? String(value) : '')
+  },
   mount(container: HTMLElement) {
     let cancelled = false;
     let game: Breakout | null = null;

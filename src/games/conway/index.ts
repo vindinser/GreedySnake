@@ -15,7 +15,7 @@ const ICON = `
     <rect x="9" y="25" width="5" height="5" rx="1"/>
     <rect x="21" y="25" width="5" height="5" rx="1"/>
   </g>
-  <g fill="#7b45c4">
+  <g fill="#7b45c4" class="ic-blink">
     <rect x="25" y="17" width="5" height="5" rx="1"/>
     <rect x="17" y="25" width="5" height="5" rx="1"/>
   </g>
