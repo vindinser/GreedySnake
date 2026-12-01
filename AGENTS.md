@@ -25,6 +25,12 @@ Two views live in `src/index.html` and are toggled by the `show` class: the home
 
 `App` (`src/moduls/App.ts`) renders the home page from the game registry, owns the hash route, and is the only place allowed to touch `document.body` theme classes.
 
+### Home page — card wall + category filter
+
+The home page is a **two-column card wall** (`grid-template-columns: repeat(2, minmax(0, 1fr))`, collapsing to one column at 560 px). Each card is a literal projection of its `GameModule`: `icon`, `name`, `title`, `description`, and `accent` — the shell sets `--card-accent` / `--card-glow` inline so hover lift, the top colour bar and the glow all use that game's colour.
+
+The category chips are **derived from the registry**, not hard-coded: `App.renderFilters()` collects the `category` values actually in use and emits chips in `CATEGORY_LABELS` order, so the 「3D」chip appears by itself once a game declares `category: '3d'`. Filtering toggles `game-card--hidden` and replays a staggered `card-enter` animation on the cards that come back.
+
 ### Shared core — `src/core/`
 
 Every game builds on these instead of re-implementing timers, input, audio and persistence.
@@ -102,11 +108,12 @@ Theme tokens live as CSS custom properties on `body` (`--gs-accent`, `--gs-surfa
 
 ## Adding a game
 
-1. Create `src/games/<id>/index.ts` exporting a `GameModule` (`id`, `name`, `title`, `description`, `icon`, optional `category` / `tags` / `theme`, `mount(container)`).
+1. Create `src/games/<id>/index.ts` exporting a `GameModule` (`id`, `name`, `title`, `description`, `icon`, optional `category` / `tags` / `theme` / `accent`, `mount(container)`).
 2. `mount()` must render its own DOM into `container` and return `{ destroy() }` that clears timers and listeners.
 3. Register it in `src/games/index.ts`.
 4. Build on `src/core/` and `src/ui/` — do not re-implement game loops, keyboard handling, audio or persistence.
 5. A game may own its own `.less` (import it from the module). Theme switching goes through the declarative `theme` field, not by adding body classes in `mount()`.
+6. **`category` and `accent` are both required in practice** even though the types mark them optional: the home card wall needs `accent` for its colour (a missing one renders a grey card) and the filter chips need `category` (a missing one hides the game from every category). `accent` must equal the theme's `--gs-accent`.
 
 ### Loading a third-party library
 
@@ -147,6 +154,8 @@ export class Game {
 - **Canvas games**: size the backing store for the device pixel ratio (`canvas.width = cssWidth * dpr`) and scale the context with `ctx.setTransform(scale, 0, 0, scale, 0, 0)` so all drawing uses logical coordinates.
 - **Canvas bloom without a shader**: draw the bright elements into a small offscreen canvas, then draw that canvas scaled up with `ctx.filter = 'blur(4px)'` and `globalCompositeOperation = 'lighter'`. 生命游戏 uses this for its glow.
 - **Board-game AI stays on the main thread but bounded**: 五子棋 searches with minimax + alpha-beta over a *candidate list* (empty cells within two steps of a stone, sorted by threat), not the whole 15×15 board — that is what keeps the branching factor ~12 instead of ~200. A 900 ms deadline aborts the search early so a deep "困难" turn can never freeze the page. Run the search in a `setTimeout(..., 30)` so the "思考中" state paints first; a synchronous search blocks the UI for its whole duration.
+- **`line-height: normal` differs between CJK and Latin**, so mixed-language siblings in a grid end up a few pixels apart (`.card-name` measured 22 px for "贪吃蛇" vs 17 px for "2048", which broke the card wall's row heights). Set an explicit `line-height` on any element whose text mixes scripts, and verify with `getBoundingClientRect()` — the eye does not catch 3 px.
+- **Baseline is Chrome 108, so newer CSS functions silently no-op**: `color-mix()` needs 111. To tint with an accent colour, compute `rgba()` in TS and expose it as a second custom property (`--card-glow`) instead of relying on `color-mix()`.
 
 ## Toolchain
 
@@ -170,7 +179,7 @@ export class Game {
 - `test/games-breakout.test.ts` — unit tests for the 打砖块 level rules (brick count, layout inside the field, row scoring, paddle clamping) + an async-mount test that actually boots the physics engine
 - `test/games-conway.test.ts` — unit tests for the 生命游戏 B3/S23 rules (birth, survival, death, blinker period, glider translation, stable patterns) and the pattern library
 - `test/games-gomoku.test.ts` — unit tests for the 五子棋 rules (five-in-a-row in all four directions, blocked runs don't win) and the AI (takes the win, blocks an open four, plays 天元 on an empty board, never mutates the input board)
-- `test/smoke.test.ts` — mounts **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
+- `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
 ## Conventions

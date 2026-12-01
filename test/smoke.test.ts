@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import games from '../src/games'
+import { CATEGORY_LABELS } from '../src/games/types'
 import { FAKE_TIMERS } from './fake-timers'
 
 describe('游戏注册表冒烟测试', () => {
@@ -18,6 +19,21 @@ describe('游戏注册表冒烟测试', () => {
   it('每款游戏的 id 唯一', () => {
     const ids = games.map(g => g.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  // 主页卡片墙依赖这两个字段，缺一个就会变成没有配色的灰卡片 / 不出现在任何分类里
+  it('每款游戏都有合法的强调色', () => {
+    for (const game of games) {
+      expect(game.accent, `${game.id} 缺少 accent`).toBeDefined();
+      expect(game.accent, `${game.id} 的 accent 不是合法十六进制`).toMatch(/^#[0-9a-fA-F]{6}$/);
+    }
+  });
+
+  it('每款游戏都有分类，且分类都有中文名', () => {
+    for (const game of games) {
+      expect(game.category, `${game.id} 缺少 category`).toBeDefined();
+      expect(Object.keys(CATEGORY_LABELS)).toContain(game.category);
+    }
   });
 
   it('能检出未清理的 timer（检测手段本身有效）', () => {

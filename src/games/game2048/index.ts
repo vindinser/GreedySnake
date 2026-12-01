@@ -28,6 +28,7 @@ const game2048: GameModule = {
   tags: ['单人', '益智', '经典'],
   // 主题由外壳托管：挂载时加 body.theme-2048，退出时移除
   theme: '2048',
+  accent: '#ed9b40',
   mount(container: HTMLElement) {
     container.innerHTML = GAME_TEMPLATE
     const game = new Game2048(container)

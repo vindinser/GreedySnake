@@ -23,6 +23,7 @@ const memory: GameModule = {
   tags: ['单人', '益智', '记忆'],
   // 主题由外壳托管：挂载时加 body.theme-memory，退出时移除
   theme: 'memory',
+  accent: '#d4af6a',
   mount(container: HTMLElement) {
     container.innerHTML = GAME_TEMPLATE
     const game = new Memory(container)

@@ -32,6 +32,7 @@ const conway: GameModule = {
   tags: ['单人', '演化', '经典'],
   // 主题由外壳托管：挂载时加 body.theme-life，退出时移除
   theme: 'life',
+  accent: '#b07cff',
   mount(container: HTMLElement) {
     container.innerHTML = GAME_TEMPLATE
     const game = new Conway(container)

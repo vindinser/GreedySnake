@@ -39,8 +39,10 @@ npm run build:prod   # 生产构建（压缩 + 文件名哈希）
 
 | 视图 | 说明 |
 |------|------|
-| **主页** `#homeView` | 游戏选择页，列出注册表中的所有游戏卡片，点击卡片进入对应游戏 |
+| **主页** `#homeView` | 游戏选择页：顶部分类筛选芯片，下方是两列卡片墙，点卡片进入对应游戏 |
 | **游戏视图** `#gameView` | 顶部为标题条（含 `◀ MENU` 返回主页按钮），下方为游戏内容 |
+
+**主页卡片墙**：宽屏两列、窄屏自动收成一列。每张卡片用所属游戏的强调色做顶部色条与悬停辉光，卡片本身是一个 `GameModule` 的字面投影 —— 图标、名称、英文标题、简介全部来自注册表。分类芯片同样由注册表推导，只列出实际存在的分类，将来加了 3D 游戏「3D」芯片会自动出现。
 
 地址栏采用哈希路由：`#/home` 是主页，`#/<游戏id>` 直接进入对应游戏（深链可分享，浏览器后退键可用，未知 id 自动回落到主页）。
 
@@ -197,9 +199,10 @@ scripts/
      title: 'MY GAME',
      description: '一句话简介',
      icon: '<svg>...</svg>',       // 主页卡片图标
-     category: 'puzzle',           // 可选：arcade / puzzle / card / board / 3d
+     category: 'puzzle',           // 主页分类筛选：arcade / puzzle / card / board / 3d
      tags: ['单人'],               // 可选
      theme: 'my-game',             // 可选：外壳会自动加挂 body.theme-my-game
+     accent: '#ed9b40',            // 主页卡片强调色，须与该主题的 --gs-accent 一致
      mount(container: HTMLElement) {
        container.innerHTML = '<div class="my-game"></div>'
        const loop = new GameLoop({ update: (dt) => { /* ... */ } })

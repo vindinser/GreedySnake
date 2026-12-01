@@ -1,15 +1,28 @@
 import games from '../games'
-import { GameInstance, GameModule } from '../games/types'
+import { CATEGORY_LABELS, GameCategory, GameInstance, GameModule } from '../games/types'
 import { audio } from '../core/audio'
 import { createButton, createOverlay } from '../ui'
 
 // 主页路由
 const HOME_HASH = '#/home'
 
+// 把十六进制色转成带透明度的 rgba —— CSS 的 color-mix() 需要 Chrome 111，而基线是 108
+function hexToRgba(hex: string, alpha: number): string {
+  const raw = hex.replace('#', '');
+  const full = raw.length === 3
+    ? raw.split('').map(c => c + c).join('')
+    : raw;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 // 应用外壳：负责主页渲染与「主页 / 游戏」视图切换
 class App {
   // 主页
   homeView!: HTMLElement;
+  categoryBar!: HTMLElement;
   gameList!: HTMLElement;
   // 游戏视图
   gameView!: HTMLElement;
@@ -20,15 +33,19 @@ class App {
   currentGame: GameInstance | null = null;
   // 当前生效的主题类，切换或退出游戏时移除
   private themeClass: string | null = null;
+  // 当前选中的分类，null 表示「全部」
+  private activeCategory: GameCategory | null = null;
 
   constructor() {
     this.homeView = document.getElementById('homeView')!;
+    this.categoryBar = document.getElementById('categoryBar')!;
     this.gameList = document.getElementById('gameList')!;
     this.gameView = document.getElementById('gameView')!;
     this.gameTitle = document.getElementById('gameTitle')!;
     this.gameContent = document.getElementById('gameContent')!;
     this.backBtn = document.getElementById('backBtn')!;
 
+    this.renderFilters();
     this.renderGameList();
     this.initBackBtn();
     this.initAudioUnlock();
@@ -37,12 +54,20 @@ class App {
     this.applyRoute();
   }
 
-  // ========== 主页：游戏列表 ==========
+  // ========== 主页：卡片墙 ==========
   renderGameList() {
     this.gameList.innerHTML = '';
-    games.forEach(game => {
+    games.forEach((game, index) => {
       const card = document.createElement('button');
+      card.type = 'button';
       card.className = 'game-card';
+      card.dataset.category = game.category || '';
+      // 每张卡片用所属游戏的强调色
+      if (game.accent) {
+        card.style.setProperty('--card-accent', game.accent);
+        card.style.setProperty('--card-glow', hexToRgba(game.accent, 0.45));
+      }
+      card.style.setProperty('--i', String(index));
       card.innerHTML = `
         <div class="card-screen">${game.icon}</div>
         <div class="card-info">
@@ -54,6 +79,68 @@ class App {
       card.addEventListener('click', () => this.navigateToGame(game));
       this.gameList.appendChild(card);
     });
+    this.applyFilter();
+  }
+
+  // ========== 主页：分类筛选 ==========
+  // 芯片只列出注册表里真实存在的分类，等 3D 游戏上线后「3D」会自己出现
+  private renderFilters() {
+    this.categoryBar.innerHTML = '';
+
+    const used = new Set<GameCategory>();
+    for (const game of games) {
+      if (game.category) used.add(game.category);
+    }
+
+    const entries: { key: GameCategory | null; label: string }[] = [{ key: null, label: '全部' }];
+    for (const key of Object.keys(CATEGORY_LABELS) as GameCategory[]) {
+      if (used.has(key)) entries.push({ key, label: CATEGORY_LABELS[key] });
+    }
+
+    for (const entry of entries) {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'filter-chip' + (this.activeCategory === entry.key ? ' filter-chip--active' : '');
+      chip.dataset.category = entry.key ?? 'all';
+      chip.textContent = entry.label;
+      chip.addEventListener('click', () => {
+        if (this.activeCategory === entry.key) return;
+        this.activeCategory = entry.key;
+        audio.play('click');
+        this.renderFilters();
+        this.applyFilter();
+      });
+      this.categoryBar.appendChild(chip);
+    }
+  }
+
+  // 按当前分类过滤卡片；重新出现的卡片带一个依次浮现的动画
+  private applyFilter() {
+    let visible = 0;
+    const cards = this.gameList.querySelectorAll<HTMLElement>('.game-card');
+    cards.forEach(card => {
+      const match = this.activeCategory === null || card.dataset.category === this.activeCategory;
+      card.classList.toggle('game-card--hidden', !match);
+      card.classList.remove('game-card--enter');
+      if (!match) return;
+      // 强制重排，保证动画每次都重新播放
+      void card.offsetWidth;
+      card.classList.add('game-card--enter');
+      visible++;
+    });
+
+    // 空态提示
+    const existing = this.gameList.querySelector('.game-list-empty');
+    if (visible === 0) {
+      if (!existing) {
+        const empty = document.createElement('div');
+        empty.className = 'game-list-empty';
+        empty.textContent = '该分类下还没有游戏';
+        this.gameList.appendChild(empty);
+      }
+    } else if (existing) {
+      existing.remove();
+    }
   }
 
   // ========== 路由 ==========

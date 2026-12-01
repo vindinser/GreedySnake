@@ -46,7 +46,8 @@ body {
 // 主页
 .home {
   display: none;
-  width: 420px;
+  // 卡片墙需要比单个游戏更宽
+  width: 560px;
   max-width: 100%;
   flex-direction: column;
   background: linear-gradient(180deg, @console-light 0%, @console-color 20%, @console-dark 100%);
@@ -91,57 +92,136 @@ body {
   margin: 10px 0 24px;
 }
 
-// 游戏列表
-.game-list {
+// ===== 分类筛选 =====
+.category-bar {
   display: flex;
-  flex-direction: column;
-  gap: 14px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
-// 游戏卡片
-.game-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 12px 14px;
-  text-align: left;
+.filter-chip {
+  padding: 5px 14px;
   font-family: inherit;
-  color: #ddd;
-  background: linear-gradient(180deg, #343434 0%, #1e1e1e 100%);
-  border: 2px solid #4a4a4a;
-  border-radius: 12px;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: #9a9a9a;
+  background: linear-gradient(180deg, #2b2b2b 0%, #1c1c1c 100%);
+  border: 2px solid #3f3f3f;
+  border-radius: 999px;
   cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
+  transition: color 0.15s, border-color 0.15s, background 0.15s, transform 0.1s;
 
   &:hover {
-    border-color: #6f6f6f;
-    transform: translateY(-2px);
-    box-shadow: 0 6px 14px rgba(0,0,0,0.45);
+    color: #ddd;
+    border-color: #5c5c5c;
   }
 
   &:active {
     transform: translateY(1px);
-    box-shadow: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #5fe05f;
+    outline-offset: 2px;
+  }
+}
+
+.filter-chip--active {
+  color: #10240f;
+  background: linear-gradient(180deg, #5fe05f 0%, #2fa02f 100%);
+  border-color: #8ef08e;
+  box-shadow: 0 0 12px rgba(68, 204, 68, 0.45);
+}
+
+// ===== 卡片墙 =====
+.game-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+// 单张卡片：上面一块小屏幕，下面是名称与简介
+.game-card {
+  --card-accent: #44cc44;
+  --card-glow: rgba(68, 204, 68, 0.45);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
+  font-family: inherit;
+  color: #ddd;
+  background: linear-gradient(180deg, #2f2f2f 0%, #1b1b1b 100%);
+  border: 2px solid #3f3f3f;
+  border-radius: 14px;
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+
+  // 顶部一条所属游戏的强调色
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--card-accent);
+    opacity: 0.7;
+    transition: opacity 0.18s ease;
+    z-index: 1;
+  }
+
+  &:hover {
+    transform: translateY(-3px);
+    border-color: var(--card-accent);
+    box-shadow:
+      0 10px 24px rgba(0, 0, 0, 0.5),
+      0 0 18px var(--card-glow);
+
+    &::before {
+      opacity: 1;
+    }
+
+    .card-screen {
+      border-color: var(--card-accent);
+      box-shadow:
+        inset 0 0 12px rgba(0, 0, 0, 0.8),
+        0 0 14px var(--card-glow);
+    }
+  }
+
+  &:active {
+    transform: translateY(-1px);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--card-accent);
+    outline-offset: 2px;
   }
 }
 
 // 卡片上的小屏幕
 .card-screen {
   flex: none;
-  width: 64px;
-  height: 64px;
+  height: 96px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #0a0a0a;
-  border: 2px solid #111;
-  border-radius: 8px;
-  box-shadow: inset 0 0 12px rgba(0,0,0,0.8);
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.07) 0%, transparent 70%),
+    #0a0a0a;
+  border-bottom: 2px solid #333;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
 
   svg {
-    width: 44px;
-    height: 44px;
+    width: 52px;
+    height: 52px;
     display: block;
   }
 }
@@ -149,26 +229,75 @@ body {
 .card-info {
   flex: 1;
   min-width: 0;
+  padding: 10px 12px 12px;
 }
 
 .card-name {
-  font-size: 18px;
+  font-size: 15px;
+  // 固定行高：中文与数字的 normal 行高不同，不固定的话卡片高度会不齐
+  line-height: 1.4;
   color: #fff;
-  letter-spacing: 2px;
+  letter-spacing: 1px;
 }
 
 .card-title {
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.5;
   color: #666;
-  letter-spacing: 2px;
-  margin-top: 4px;
+  letter-spacing: 1px;
+  margin-top: 3px;
 }
 
 .card-desc {
-  font-size: 11px;
-  color: #888;
-  line-height: 1.6;
-  margin-top: 6px;
+  font-size: 10px;
+  color: #8a8a8a;
+  line-height: 1.55;
+  margin-top: 5px;
+  // 固定预留两行高度，让每张卡片一样高
+  min-height: 31px;
+  // 最多两行，超出省略
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+// 筛选时隐藏 / 依次浮现
+.game-card--hidden {
+  display: none;
+}
+
+.game-card--enter {
+  animation: card-enter 0.3s ease-out backwards;
+  animation-delay: calc(var(--i, 0) * 35ms);
+}
+
+@keyframes card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+// 分类空态
+.game-list-empty {
+  grid-column: 1 / -1;
+  padding: 30px 12px;
+  text-align: center;
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #666;
+}
+
+// 窄屏把卡片墙收成一列
+@media (max-width: 560px) {
+  .game-list {
+    grid-template-columns: 1fr;
+  }
 }
 
 .home-bottom {

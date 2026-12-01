@@ -22,6 +22,7 @@ const dragon52: GameModule = {
   tags: ['双人', '聚会'],
   // 主题由外壳托管：挂载时加 body.theme-dragon52，退出时移除
   theme: 'dragon52',
+  accent: '#ff4d6d',
   mount(container: HTMLElement) {
     container.innerHTML = DRAGON_TEMPLATE
     const game = new Dragon52(container)

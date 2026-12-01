@@ -50,6 +50,7 @@ const breakout: GameModule = {
   tags: ['经典', '单人'],
   // 主题由外壳托管：挂载时加 body.theme-breakout，退出时移除
   theme: 'breakout',
+  accent: '#4dabf7',
   mount(container: HTMLElement) {
     let cancelled = false;
     let game: Breakout | null = null;

@@ -25,6 +25,7 @@ const minesweeper: GameModule = {
   tags: ['单人', '经典', '推理'],
   // 主题由外壳托管：挂载时加 body.theme-minesweeper，退出时移除
   theme: 'minesweeper',
+  accent: '#7fb3d5',
   mount(container: HTMLElement) {
     container.innerHTML = GAME_TEMPLATE
     const game = new Minesweeper(container)

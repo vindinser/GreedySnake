@@ -24,6 +24,8 @@ const snakeGame: GameModule = {
   icon: ICON,
   category: 'arcade',
   tags: ['复古掌机', '单人'],
+  // 贪吃蛇沿用主页的基础暗色主题，所以不需要 theme；accent 与基础 --gs-accent 一致
+  accent: '#44cc44',
   mount(container: HTMLElement) {
     container.innerHTML = CONSOLE_TEMPLATE
     const control = new GameControl(container)

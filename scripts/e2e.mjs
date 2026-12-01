@@ -121,6 +121,42 @@ try {
   check('卡片包含八款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏|五子棋', cardNames)
   const homeHash = await evaluate(`window.location.hash`)
   check('初始路由为空（视作主页）', homeHash === '', `hash=${homeHash}`)
+
+  // 卡片墙：网格两列
+  const homeLayout = await evaluate(`(() => {
+    const list = document.getElementById('gameList')
+    const style = getComputedStyle(list)
+    return { display: style.display, columns: style.gridTemplateColumns.split(' ').length }
+  })()`)
+  check('主页是两列卡片墙', homeLayout.display === 'grid' && homeLayout.columns === 2, JSON.stringify(homeLayout))
+
+  // 每张卡片带所属游戏的强调色
+  const accents = await evaluate(`[...document.querySelectorAll('.game-card')].map(c => c.style.getPropertyValue('--card-accent'))`)
+  check('每张卡片都有强调色', accents.length === 8 && accents.every(a => /^#[0-9a-fA-F]{6}$/.test(a)), accents.join(','))
+
+  // 分类芯片只列出注册表里真实存在的分类
+  const chips = await evaluate(`[...document.querySelectorAll('.filter-chip')].map(c => c.textContent).join('|')`)
+  check('分类芯片来自注册表', chips === '全部|街机|益智|卡牌|棋盘', chips)
+
+  // 筛选：益智
+  await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '益智').click()`)
+  await sleep(350)
+  const puzzleCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
+  check('筛选「益智」只剩益智游戏', puzzleCount === 4, `可见 ${puzzleCount}`)
+  const activeChip = await evaluate(`document.querySelector('.filter-chip--active')?.textContent || ''`)
+  check('选中的芯片高亮', activeChip === '益智', activeChip)
+
+  // 筛选：街机
+  await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '街机').click()`)
+  await sleep(350)
+  const arcadeCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
+  check('筛选「街机」只剩街机游戏', arcadeCount === 2, `可见 ${arcadeCount}`)
+
+  // 切回全部
+  await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '全部').click()`)
+  await sleep(350)
+  const allCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
+  check('切回「全部」恢复 8 款', allCount === 8, `可见 ${allCount}`)
   await shot('01-home.png')
 
   // ========== 2. 点击进入贪吃蛇：路由与挂载 ==========

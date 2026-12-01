@@ -27,6 +27,7 @@ const gomoku: GameModule = {
   tags: ['单人', '策略', '经典'],
   // 主题由外壳托管：挂载时加 body.theme-gomoku，退出时移除
   theme: 'gomoku',
+  accent: '#e8b23a',
   mount(container: HTMLElement) {
     container.innerHTML = GAME_TEMPLATE
     const game = new Gomoku(container)
