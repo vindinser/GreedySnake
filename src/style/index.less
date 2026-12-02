@@ -481,6 +481,10 @@ body {
   justify-content: center;
   // 供共享覆盖层定位
   position: relative;
+  // 必须拉伸到外壳宽度：否则它会被面板的固定 width 撑宽，
+  // 而面板的 max-width:100% 参照的正是这个被撑宽的容器 —— 循环引用，等于失效
+  align-self: stretch;
+  min-width: 0;
 }
 
 // ===== 粉色主题（游龙52式） =====

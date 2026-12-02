@@ -89,10 +89,13 @@ export default class Asteroids {
   lives = START_LIVES;
   private wave = 1;
   private over = false;
-  // 键盘按住状态
+  // 键盘 / 触屏按住状态
   private turnLeft = false;
   private turnRight = false;
   private thrusting = false;
+  // 长按开火与射击冷却
+  private fireHeld = false;
+  private fireCooldown = 0;
   // 屏幕震动剩余时间与强度
   private shake = 0;
   // 画布尺寸
@@ -235,6 +238,60 @@ export default class Asteroids {
     this.input.onKey('Enter', () => {
       if (this.over) this.reset();
     });
+    this.setupTouchControls();
+  }
+
+  // 触屏 / 鼠标按键：按住持续转向与推进，开火可长按连发
+  private setupTouchControls() {
+    const keys = this.root.querySelectorAll<HTMLElement>('.as-key');
+    keys.forEach(key => {
+      const action = key.dataset.hold;
+      if (!action) return;
+
+      const press = (event: Event) => {
+        event.preventDefault();
+        // 捕获指针：手指滑出按钮也还能收到抬起事件
+        const e = event as PointerEvent;
+        if (key.setPointerCapture) {
+          try { key.setPointerCapture(e.pointerId); } catch (err) { /* 某些环境不支持 */ }
+        }
+        this.setHold(action, true);
+        key.classList.add('is-down');
+      };
+
+      const release = (event: Event) => {
+        event.preventDefault();
+        this.setHold(action, false);
+        key.classList.remove('is-down');
+      };
+
+      key.addEventListener('pointerdown', press);
+      key.addEventListener('pointerup', release);
+      key.addEventListener('pointercancel', release);
+      key.addEventListener('pointerleave', release);
+      // 键盘可达性：聚焦后按空格 / 回车也能触发
+      key.addEventListener('keydown', (event: KeyboardEvent) => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          this.setHold(action, true);
+          key.classList.add('is-down');
+        }
+      });
+      key.addEventListener('keyup', (event: KeyboardEvent) => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          this.setHold(action, false);
+          key.classList.remove('is-down');
+        }
+      });
+    });
+  }
+
+  private setHold(action: string, down: boolean) {
+    if (action === 'left') this.turnLeft = down;
+    else if (action === 'right') this.turnRight = down;
+    else if (action === 'thrust') this.thrusting = down;
+    else if (action === 'fire') this.fireHeld = down;
   }
 
   // ========== 开局 / 重开 ==========
@@ -246,6 +303,7 @@ export default class Asteroids {
     this.bullets = [];
     this.particles = [];
     this.nextId = 1;
+    this.fireCooldown = 0;
     this.ship = { x: 0, z: 0, vx: 0, vz: 0, heading: 0 };
     this.overlay.hide();
     this.startWave();
@@ -261,6 +319,7 @@ export default class Asteroids {
   // ========== 开火 ==========
   private fire() {
     if (this.over) return;
+    if (this.fireCooldown > 0) return;
     if (this.bullets.length >= MAX_BULLETS) return;
     const dir = shipForward(this.ship.heading);
     this.bullets.push({
@@ -270,11 +329,16 @@ export default class Asteroids {
       vz: this.ship.vz * 0.3 + dir.z * BULLET_SPEED,
       life: BULLET_LIFE
     });
+    this.fireCooldown = 0.18;
     audio.play('laser');
   }
 
   // ========== 每帧更新 ==========
   private update(dt: number) {
+    // 射击冷却与长按连发
+    if (this.fireCooldown > 0) this.fireCooldown = Math.max(0, this.fireCooldown - dt);
+    if (this.fireHeld) this.fire();
+
     if (this.over) {
       this.updateParticles(dt);
       return;
@@ -446,6 +510,8 @@ export default class Asteroids {
     this.viewWidth = width;
     this.viewHeight = height;
 
+    // 像素比可能随窗口在不同 DPR 的屏幕之间移动而变化，每次都重算，并封顶 2
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     this.renderer.setSize(width, height, false);
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();

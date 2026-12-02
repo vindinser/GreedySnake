@@ -110,6 +110,83 @@ body.theme-asteroids {
   // 高度由脚本按画面比例设置
 }
 
+// ===== 触屏按键 =====
+// 手机上唯一能操控的方向来源；桌面端也保留，便于鼠标点着玩
+.as-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.as-pad {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.as-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  color: #cfeeea;
+  background: linear-gradient(180deg, #21414d 0%, #12262e 100%);
+  border: 2px solid #2f5a66;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  // 按住转向时不要触发页面滚动
+  touch-action: none;
+  transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s;
+
+  &:active,
+  &.is-down {
+    transform: translateY(1px);
+    color: #03201d;
+    background: linear-gradient(180deg, #35e0d0 0%, #17a094 100%);
+    border-color: #7ff0e3;
+    box-shadow: 0 0 14px rgba(53, 224, 208, 0.45);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #7ff0e3;
+    outline-offset: 2px;
+  }
+}
+
+.as-key--turn {
+  width: 58px;
+  font-size: 17px;
+}
+
+.as-key--wide {
+  flex: 1;
+}
+
+.as-key--fire {
+  flex: none;
+  width: 76px;
+  border-radius: 999px;
+  color: #fff;
+  background: linear-gradient(180deg, #d8486f 0%, #8f1e3d 100%);
+  border-color: #ff7ba1;
+
+  &:active,
+  &.is-down {
+    color: #fff;
+    background: linear-gradient(180deg, #ff7ba1 0%, #d8486f 100%);
+    border-color: #ffd0dd;
+    box-shadow: 0 0 14px rgba(255, 123, 161, 0.5);
+  }
+}
+
 // ===== 提示 =====
 .as-hint {
   margin-top: 10px;
@@ -151,5 +228,30 @@ body.theme-asteroids {
 
   .as-title {
     font-size: 20px;
+  }
+}
+
+// 更窄的屏幕（老机器 / 小屏手机）：按键缩小但保持可点
+@media (max-width: 360px) {
+  .as-controls {
+    gap: 6px;
+  }
+
+  .as-pad {
+    gap: 6px;
+  }
+
+  .as-key {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+
+  .as-key--turn {
+    width: 48px;
+    font-size: 15px;
+  }
+
+  .as-key--fire {
+    width: 64px;
   }
 }

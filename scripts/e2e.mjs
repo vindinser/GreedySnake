@@ -774,6 +774,33 @@ try {
   const asScore = await evaluate(`document.querySelector('#hudSlot .gs-hud-value')?.textContent || ''`)
   // 打出去的子弹有可能真打中陨石，分数涨了才是对的 —— 只断言它是个数
   check('分数信息条已渲染', /^\d+$/.test(asScore), `score=${asScore}`)
+
+  // 触屏按键：手机上唯一的操控入口，必须存在、够大、且接对了动作
+  const touchKeys = await evaluate(`[...document.querySelectorAll('.as-key')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { hold: b.dataset.hold || '', h: Math.round(r.height), w: Math.round(r.width) }
+  })`)
+  check('有一组可点的触屏按键', touchKeys.length === 4, JSON.stringify(touchKeys))
+  check('每个按键都够大（≥44px 高）', touchKeys.every(k => k.h >= 44), `高度 ${touchKeys.map(k => k.h).join(',')}`)
+  check('四个按键分别对应左转/右转/推进/开火', touchKeys.map(k => k.hold).join(',') === 'left,right,thrust,fire', touchKeys.map(k => k.hold).join(','))
+
+  // 按下 / 抬起要真正进入、解除按下态
+  await evaluate(`document.querySelector('.as-key[data-hold="left"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 1}))`)
+  await sleep(150)
+  const keyDown = await evaluate(`document.querySelector('.as-key[data-hold="left"]').classList.contains('is-down')`)
+  check('按下触屏键进入按下态', keyDown === true)
+  await evaluate(`document.querySelector('.as-key[data-hold="left"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 1}))`)
+  await sleep(150)
+  const keyUp = await evaluate(`!document.querySelector('.as-key[data-hold="left"]').classList.contains('is-down')`)
+  check('抬起触屏键解除按下态', keyUp === true)
+
+  // 长按开火不应把场景弄崩
+  await evaluate(`document.querySelector('.as-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 2}))`)
+  await sleep(700)
+  await evaluate(`document.querySelector('.as-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 2}))`)
+  await sleep(200)
+  const afterFire = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('长按开火后场景仍在运行', afterFire === true, '')
   await shot('11-asteroids.png')
 
   await evaluate(`document.getElementById('backBtn').click()`)
@@ -781,7 +808,33 @@ try {
   const asThemeOff = await evaluate(`!document.body.classList.contains('theme-asteroids')`)
   check('返回主页后小行星主题已移除', asThemeOff === true)
 
-  // ========== 18. 全程无异常 ==========
+  // ========== 18. 移动端不横向溢出 ==========
+  // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
+  // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
+  await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
+  await sleep(700)
+  const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
+  check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
+
+  const widestPanels = [[6, '生命游戏'], [8, '小行星']]
+  for (const [index, gameName] of widestPanels) {
+    await evaluate(`document.querySelectorAll('.game-card')[${index}].click()`)
+    // 小行星还要等 three.js 的 chunk
+    for (let i = 0; i < 40; i++) {
+      await sleep(200)
+      if (await evaluate(`!!document.getElementById('gameContent').firstElementChild && !document.querySelector('.gs-loading')`)) break
+    }
+    await sleep(600)
+    const overflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
+    check(`${gameName}在 390px 视口下不横向溢出`, overflow <= 0, `超出 ${overflow}px`)
+    await evaluate(`document.getElementById('backBtn').click()`)
+    await sleep(400)
+  }
+
+  await send('Emulation.clearDeviceMetricsOverride')
+  await sleep(400)
+
+  // ========== 19. 全程无异常 ==========
   check('全程无未捕获异常', exceptions.length === 0, exceptions.join(' || '))
   check('全程无 console.error', consoleErrors.length === 0, consoleErrors.join(' || '))
 } catch (err) {
