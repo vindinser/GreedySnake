@@ -8,6 +8,7 @@ import breakout from './breakout'
 import conway from './conway'
 import gomoku from './gomoku'
 import asteroids from './asteroids'
+import neonSnake from './neon-snake'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -19,7 +20,8 @@ const games: GameModule[] = [
   breakout,
   conway,
   gomoku,
-  asteroids
+  asteroids,
+  neonSnake
 ]
 
 export default games

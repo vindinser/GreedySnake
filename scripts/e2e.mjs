@@ -116,9 +116,9 @@ try {
 
   // ========== 1. 主页 ==========
   const cardCount = await evaluate(`document.querySelectorAll('.game-card').length`)
-  check('主页渲染出 9 张游戏卡片', cardCount === 9, `实际 ${cardCount}`)
+  check('主页渲染出 10 张游戏卡片', cardCount === 10, `实际 ${cardCount}`)
   const cardNames = await evaluate(`[...document.querySelectorAll('.card-name')].map(e => e.textContent).join('|')`)
-  check('卡片包含九款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏|五子棋|小行星', cardNames)
+  check('卡片包含十款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏|五子棋|小行星|霓虹贪吃蛇', cardNames)
   const homeHash = await evaluate(`window.location.hash`)
   check('初始路由为空（视作主页）', homeHash === '', `hash=${homeHash}`)
 
@@ -145,7 +145,7 @@ try {
 
   // 每张卡片带所属游戏的强调色
   const accents = await evaluate(`[...document.querySelectorAll('.game-card')].map(c => c.style.getPropertyValue('--card-accent'))`)
-  check('每张卡片都有强调色', accents.length === 9 && accents.every(a => /^#[0-9a-fA-F]{6}$/.test(a)), accents.join(','))
+  check('每张卡片都有强调色', accents.length === 10 && accents.every(a => /^#[0-9a-fA-F]{6}$/.test(a)), accents.join(','))
 
   // 分类芯片只列出注册表里真实存在的分类
   const chips = await evaluate(`[...document.querySelectorAll('.filter-chip')].map(c => c.textContent).join('|')`)
@@ -169,7 +169,7 @@ try {
   await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '全部').click()`)
   await sleep(350)
   const allCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
-  check('切回「全部」恢复 9 款', allCount === 9, `可见 ${allCount}`)
+  check('切回「全部」恢复 10 款', allCount === 10, `可见 ${allCount}`)
 
   // 图标微动效：卡片上的 SVG 确实带动画，且不是 none
   const animated = await evaluate(`[...document.querySelectorAll('.card-screen svg [class^="ic-"]')]
@@ -186,7 +186,7 @@ try {
   const snakeBadge = await evaluate(`document.querySelectorAll('.card-record')[0].textContent`)
   check('卡片显示最高成绩标签', snakeBadge === '最佳 42', snakeBadge)
   const statsText = await evaluate(`document.getElementById('homeStats').textContent`)
-  check('底部显示游戏总数与纪录数', /共 9 款游戏 · 已创下 \d+ 项纪录/.test(statsText), statsText)
+  check('底部显示游戏总数与纪录数', /共 10 款游戏 · 已创下 \d+ 项纪录/.test(statsText), statsText)
 
   // 主题 token 进出游戏要复原
   const baseAccent = await evaluate(`getComputedStyle(document.body).getPropertyValue('--gs-accent').trim()`)
@@ -808,7 +808,72 @@ try {
   const asThemeOff = await evaluate(`!document.body.classList.contains('theme-asteroids')`)
   check('返回主页后小行星主题已移除', asThemeOff === true)
 
-  // ========== 18. 移动端不横向溢出 ==========
+  // ========== 18. 霓虹 3D 贪吃蛇 ==========
+  await evaluate(`window.location.hash = '#/neon-snake'`)
+  let nsMounted = false
+  for (let i = 0; i < 60; i++) {
+    await sleep(200)
+    nsMounted = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+    if (nsMounted) break
+  }
+  check('霓虹贪吃蛇挂载成功（three.js 按需加载完成）', nsMounted === true)
+  await sleep(1200)
+
+  const nsTheme = await evaluate(`document.body.classList.contains('theme-neon')`)
+  check('霓虹贪吃蛇应用 theme-neon 主题', nsTheme === true)
+
+  const nsGL = await evaluate(`(() => {
+    const c = document.querySelector('#gameContent canvas')
+    if (!c) return { none: true }
+    const gl = c.getContext('webgl2') || c.getContext('webgl')
+    return { size: c.width + 'x' + c.height, hasGL: !!gl }
+  })()`)
+  check('霓虹蛇的 3D 画布拿到了 WebGL 上下文', nsGL.hasGL === true && !nsGL.none, JSON.stringify(nsGL))
+
+  const nsPixels = await evaluate(`new Promise(resolve => {
+    requestAnimationFrame(() => {
+      const c = document.querySelector('#gameContent canvas')
+      if (!c) { resolve({ nonBlack: 0, colors: 0 }); return }
+      const gl = c.getContext('webgl2') || c.getContext('webgl')
+      if (!gl) { resolve({ nonBlack: 0, colors: 0 }); return }
+      const w = c.width, h = c.height
+      const px = new Uint8Array(w * h * 4)
+      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
+      let nonBlack = 0
+      const colors = new Set()
+      for (let i = 0; i < px.length; i += 4 * 37) {
+        if (px[i] + px[i + 1] + px[i + 2] > 24) nonBlack++
+        colors.add(px[i] + ',' + px[i + 1] + ',' + px[i + 2])
+      }
+      resolve({ nonBlack, colors: colors.size })
+    })
+  })`)
+  check('霓虹蛇场景已渲染出内容', nsPixels.nonBlack > 500, JSON.stringify(nsPixels))
+  check('霓虹蛇的辉光产生了色彩层次', nsPixels.colors > 15, `颜色数 ${nsPixels.colors}`)
+
+  // 方向键：手机上唯一能转向的入口
+  const nsKeys = await evaluate(`[...document.querySelectorAll('.ns-key')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { dir: b.dataset.dir || '', h: Math.round(r.height), w: Math.round(r.width) }
+  })`)
+  check('有四个方向键', nsKeys.length === 4, JSON.stringify(nsKeys))
+  check('每个方向键都够大（≥44px 高）', nsKeys.every(k => k.h >= 44), `高度 ${nsKeys.map(k => k.h).join(',')}`)
+  check('方向键依次对应上/左/下/右', nsKeys.map(k => k.dir).join(',') === 'up,left,down,right', nsKeys.map(k => k.dir).join(','))
+
+  await evaluate(`document.querySelector('.ns-key[data-dir="down"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 3}))`)
+  await sleep(700)
+  const nsAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('按方向键后游戏仍在运行', nsAlive === true, '')
+  const nsScore = await evaluate(`document.querySelector('#hudSlot .gs-hud-value')?.textContent || ''`)
+  check('霓虹蛇分数信息条已渲染', /^\d+$/.test(nsScore), `score=${nsScore}`)
+  await shot('12-neon-snake.png')
+
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(500)
+  const nsThemeOff = await evaluate(`!document.body.classList.contains('theme-neon')`)
+  check('返回主页后霓虹蛇主题已移除', nsThemeOff === true)
+
+  // ========== 19. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -816,7 +881,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [[6, '生命游戏'], [8, '小行星']]
+  const widestPanels = [[6, '生命游戏'], [8, '小行星'], [9, '霓虹贪吃蛇']]
   for (const [index, gameName] of widestPanels) {
     await evaluate(`document.querySelectorAll('.game-card')[${index}].click()`)
     // 小行星还要等 three.js 的 chunk

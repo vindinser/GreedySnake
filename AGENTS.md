@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -91,10 +91,15 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/gomoku/style.less` | 五子棋 styles (imported by the module, warm-wood theme) |
 | `src/games/asteroids/index.ts` | 小行星 game module: async mount with a loading placeholder, declares `category: '3d'` and `theme: 'asteroids'` |
 | `src/games/asteroids/runtime.ts` | The **only** `import()` boundary for three.js |
-| `src/games/asteroids/three-kit.ts` | The **only** static entry for `three` + postprocessing modules — one dynamic import, one chunk |
+| `src/games/three-kit.ts` | The **only** static entry for `three` + postprocessing modules, **shared by every 3D game** — one dynamic import, one chunk |
 | `src/games/asteroids/logic.ts` | 小行星 ship physics, collision and asteroid-splitting logic as pure functions |
 | `src/games/asteroids/Asteroids.ts` | 小行星 controller: three.js scene, InstancedMesh, bloom, particles, screen shake |
 | `src/games/asteroids/style.less` | 小行星 styles (imported by the module, deep-space teal theme) |
+| `src/games/neon-snake/index.ts` | 霓虹贪吃蛇 game module: async mount, `category: '3d'`, `theme: 'neon'` |
+| `src/games/neon-snake/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/neon-snake/logic.ts` | 霓虹贪吃蛇 step/collision/food/speed rules as pure functions |
+| `src/games/neon-snake/NeonSnake.ts` | 霓虹贪吃蛇 controller: CatmullRomCurve3 + TubeGeometry body, bloom, touch d-pad |
+| `src/games/neon-snake/style.less` | 霓虹贪吃蛇 styles (imported by the module, neon-lime theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -146,7 +151,7 @@ export class Game {
 
 `import type` produces no runtime dependency; `import()` is split into its own chunk under `dist/js/`. Give the chunk a name via the `webpackChunkName` magic comment so the output stays readable.
 
-**One library, one dynamic entry.** `splitChunks` has the default vendor merging disabled, so a module shared by several `import()` targets is **copied into each of them**. If a game needs a library plus its addons (`three` + `three/examples/jsm/postprocessing/*`), re-export them from a single module (`src/games/asteroids/three-kit.ts`) and `import()` that one module — otherwise a 765 KiB engine gets inlined once per entry. Verify with a case-sensitive search for a library-internal string across `dist/js/*.js`: it must appear in exactly one chunk.
+**One library, one dynamic entry.** `splitChunks` has the default vendor merging disabled, so a module shared by several `import()` targets is **copied into each of them**. If a game needs a library plus its addons (`three` + `three/examples/jsm/postprocessing/*`), re-export them from a single module (`src/games/three-kit.ts`) and `import()` that one module — otherwise a 765 KiB engine gets inlined once per entry. With **two** 3D games this matters twice over: both `runtime.ts` files point at the same `three-kit`, so the engine still lands in exactly one chunk. Verify with a case-sensitive search for a library-internal string across `dist/js/*.js`: it must appear in exactly one chunk.
 
 ## Key Implementation Details
 
@@ -172,7 +177,10 @@ export class Game {
 - **WebGL works in headless Chrome even with `--disable-gpu`** (SwiftShader software rendering), so a 3D game can be exercised in E2E. Do not stop at "we got a context" — an empty context also returns one. Read the framebuffer back with `gl.readPixels` **inside your own `requestAnimationFrame` callback** (the game's loop renders first, so the buffer is still intact) and count non-black samples. `performance.getEntriesByType('resource')` returns nothing useful on `file://`, so chunk-download assertions have to happen at build-output level instead.
 - **`.game-content` must stretch to the shell's width (`align-self: stretch`).** It is a flex item of `.app-game`, which uses `align-items: center`; without stretching it shrink-wraps to its content, so a panel with `width: 500px` widens the container to 500 px and then `max-width: 100%` on the panel resolves against **that already-widened** container — circular, effectively dead. Symptom: 打砖块 / 生命游戏 / 五子棋 / 小行星 all overflowed a 390 px phone viewport (by 19–59 px) while the narrow panels happened to look fine. Fixed once in the shell for every game; `e2e.mjs` now asserts `scrollWidth <= clientWidth` at 390 px for the home page and the two widest panels.
 - **Recompute `renderer.setPixelRatio()` in the resize handler**, not just once at construction — the ratio changes when a window moves between screens with different DPR. Cap it at 2 either way.
-- **A game that needs continuous input must ship a touch equivalent on day one.** Keyboard-only input makes a game unplayable on a phone, which is half this project's audience. 小行星's `.as-key` row uses `pointerdown`/`pointerup` + `setPointerCapture` for hold-to-turn, `touch-action: none` so holding doesn't scroll the page, `min-height: 46px` for the 44 px touch target, and an explicit `.is-down` class because `:active` does not persist once the pointer is captured.
+- **A game that needs continuous input must ship a touch equivalent on day one.** Keyboard-only input makes a game unplayable on a phone, which is half this project's audience. 小行星's `.as-key` row uses `pointerdown`/`pointerup` + `setPointerCapture` for hold-to-turn, `touch-action: none` so holding doesn't scroll the page, `min-height: 46px` for the 44 px touch target, and an explicit `.is-down` class because `:active` does not persist once the pointer is captured. 霓虹贪吃蛇 adds a 4-key d-pad plus swipe-on-canvas.
+- **Rebuilding geometry every frame means disposing the old one.** 霓虹贪吃蛇 regenerates the snake's `TubeGeometry` on every step (~0.1–0.22 s); the previous geometry must be `dispose()`d or GPU memory climbs for the whole session. Same rule in `destroy()`: traverse the scene and dispose geometries/materials before `renderer.dispose()` + `forceContextLoss()`.
+- **Snake turning needs a pending-direction buffer.** Validating a turn against the *current* direction has a classic bug: while moving right, pressing up then left **in the same tick** passes the check (left is not opposite to up) and the snake instantly reverses into its own neck. Validate against `pendingDir || dir` and commit the pending turn once per step.
+- **"Step into the current tail cell" is the classic snake edge case.** It is legal because the tail vacates — unless that same step eats food, in which case the tail stays and the move is a self-collision. `blocking = ate ? body : body.slice(0, -1)` handles both in one expression.
 
 ## Toolchain
 
@@ -197,6 +205,7 @@ export class Game {
 - `test/games-conway.test.ts` — unit tests for the 生命游戏 B3/S23 rules (birth, survival, death, blinker period, glider translation, stable patterns) and the pattern library
 - `test/games-gomoku.test.ts` — unit tests for the 五子棋 rules (five-in-a-row in all four directions, blocked runs don't win) and the AI (takes the win, blocks an open four, plays 天元 on an empty board, never mutates the input board)
 - `test/games-asteroids.test.ts` — unit tests for the 小行星 rules (wrap-around, circle collision, thrust/drag/speed cap, three-tier asteroid splitting, wave spawning)
+- `test/games-neon-snake.test.ts` — unit tests for the 霓虹贪吃蛇 rules (direction deltas, wall/self collision, moving into the vacating tail is legal but not when eating, speed ramp with a floor)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

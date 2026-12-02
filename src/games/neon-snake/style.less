@@ -1,0 +1,243 @@
+// 霓虹 3D 贪吃蛇：主题与样式
+
+// ===== 主题（霓虹柠檬绿） =====
+// 主题类由外壳在挂载时加挂 body.theme-neon，退出时移除
+body.theme-neon {
+  --gs-accent: #b6ff3d;
+  --gs-accent-dark: #6f9c14;
+  --gs-accent-soft: rgba(182, 255, 61, 0.5);
+  --gs-surface: #17122a;
+  --gs-border: #453a6b;
+  --gs-text: #f0ffe2;
+  --gs-text-dim: #9d94bd;
+
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 79, 216, 0.1) 0%, transparent 60%),
+    linear-gradient(135deg, #06040f 0%, #140d28 50%, #1d1240 100%);
+
+  .game-bar {
+    background: linear-gradient(180deg, #7fa832 0%, #4d6a18 100%);
+    border-color: #b6ff3d;
+  }
+
+  .back-btn {
+    color: #14200a;
+    background: linear-gradient(180deg, #eaffc4 0%, #b6e86a 100%);
+    border-color: #dcff9e;
+  }
+
+  .game-bar-title {
+    color: #fff;
+    text-shadow: 0 0 10px rgba(182, 255, 61, 0.65);
+  }
+}
+
+// ===== 面板 =====
+.ns {
+  position: relative;
+  width: 500px;
+  max-width: 100%;
+  padding: 14px;
+  background: linear-gradient(180deg, #17112a 0%, #0a0716 100%);
+  border: 2px solid #3d3260;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 3px rgba(0, 0, 0, 0.55),
+    0 16px 40px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  user-select: none;
+}
+
+// ===== 顶部 =====
+.ns-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+
+.ns-title {
+  font-size: 25px;
+  font-weight: bold;
+  letter-spacing: 2px;
+  line-height: 1.25;
+  color: #d4ff8a;
+  text-shadow:
+    0 0 12px rgba(182, 255, 61, 0.55),
+    0 0 28px rgba(255, 79, 216, 0.3);
+}
+
+.ns-sub {
+  margin-top: 2px;
+  font-size: 10px;
+  line-height: 1.5;
+  letter-spacing: 3px;
+  color: #8377ab;
+}
+
+.ns-hud {
+  padding-top: 2px;
+
+  .gs-hud {
+    gap: 12px;
+  }
+
+  .gs-hud-cell {
+    font-size: 11px;
+  }
+
+  .gs-hud-value {
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 0 10px rgba(182, 255, 61, 0.5);
+  }
+}
+
+// ===== 画面 =====
+.ns-stage {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 2px rgba(182, 255, 61, 0.28),
+    0 6px 20px rgba(0, 0, 0, 0.55);
+}
+
+.ns-stage canvas {
+  display: block;
+  width: 100%;
+  // 高度由脚本按画面比例设置
+}
+
+// ===== 方向键 =====
+.ns-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+.ns-dpad {
+  flex: none;
+  display: grid;
+  grid-template-areas:
+    '.    up    .'
+    'left down right';
+  grid-template-columns: repeat(3, 46px);
+  grid-template-rows: repeat(2, 46px);
+  gap: 6px;
+}
+
+.ns-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: bold;
+  color: #d9ffb0;
+  background: linear-gradient(180deg, #2b2347 0%, #171030 100%);
+  border: 2px solid #453a6b;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  transition: transform 0.08s, background 0.12s, border-color 0.12s, box-shadow 0.12s;
+
+  &:active,
+  &.is-down {
+    transform: translateY(1px);
+    color: #14200a;
+    background: linear-gradient(180deg, #b6ff3d 0%, #7ac21f 100%);
+    border-color: #dcff9e;
+    box-shadow: 0 0 14px rgba(182, 255, 61, 0.5);
+  }
+
+  &:focus-visible {
+    outline: 2px solid #b6ff3d;
+    outline-offset: 2px;
+  }
+}
+
+.ns-key--up { grid-area: up; }
+.ns-key--left { grid-area: left; }
+.ns-key--down { grid-area: down; }
+.ns-key--right { grid-area: right; }
+
+.ns-hint {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.8;
+  letter-spacing: 1px;
+  color: #8377ab;
+}
+
+// ===== 结算覆盖层 =====
+.ns-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 22px;
+  text-align: center;
+}
+
+.ns-over-title {
+  font-size: 24px;
+  font-weight: bold;
+  letter-spacing: 3px;
+  color: #d4ff8a;
+  text-shadow: 0 0 14px rgba(182, 255, 61, 0.55);
+}
+
+.ns-over-desc {
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #b3a9d4;
+}
+
+// ===== 窄屏适配 =====
+@media (max-width: 480px) {
+  .ns {
+    padding: 10px;
+  }
+
+  .ns-title {
+    font-size: 19px;
+  }
+
+  .ns-controls {
+    gap: 10px;
+  }
+
+  .ns-dpad {
+    grid-template-columns: repeat(3, 42px);
+    grid-template-rows: repeat(2, 42px);
+    gap: 5px;
+  }
+
+  .ns-hint {
+    font-size: 10px;
+    line-height: 1.7;
+  }
+}
+
+// 更窄的屏幕
+@media (max-width: 360px) {
+  .ns-dpad {
+    grid-template-columns: repeat(3, 38px);
+    grid-template-rows: repeat(2, 38px);
+    gap: 4px;
+  }
+
+  .ns-key {
+    font-size: 14px;
+  }
+
+  .ns-hint {
+    font-size: 9px;
+  }
+}

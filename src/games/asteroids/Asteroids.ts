@@ -21,14 +21,8 @@ import {
   asteroidScore
 } from './logic'
 
-// three.js 的一整套依赖，由 runtime.ts 动态加载后注入
-export interface ThreeKit {
-  THREE: typeof import('three');
-  EffectComposer: typeof import('three/examples/jsm/postprocessing/EffectComposer.js').EffectComposer;
-  RenderPass: typeof import('three/examples/jsm/postprocessing/RenderPass.js').RenderPass;
-  UnrealBloomPass: typeof import('three/examples/jsm/postprocessing/UnrealBloomPass.js').UnrealBloomPass;
-  OutputPass: typeof import('three/examples/jsm/postprocessing/OutputPass.js').OutputPass;
-}
+// three.js 的一整套依赖由 runtime.ts 动态加载后注入，类型定义在共享的 three-kit
+import type { ThreeKit } from '../three-kit'
 
 // 最高分存储键
 const BEST_KEY = 'asteroids.best';
