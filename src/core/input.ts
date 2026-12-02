@@ -52,6 +52,24 @@ export class InputManager {
     return this.track(() => this.target.removeEventListener('keydown', listener));
   }
 
+  // 按住期间持续回调：按下时 true，松开时 false。连续转向 / 持续推进用得上
+  onHold(code: string, handler: (down: boolean) => void): () => void {
+    const onDown = (event: Event) => {
+      const e = event as KeyboardEvent;
+      if (e.code === code || e.key === code) handler(true);
+    };
+    const onUp = (event: Event) => {
+      const e = event as KeyboardEvent;
+      if (e.code === code || e.key === code) handler(false);
+    };
+    this.target.addEventListener('keydown', onDown);
+    this.target.addEventListener('keyup', onUp);
+    return this.track(() => {
+      this.target.removeEventListener('keydown', onDown);
+      this.target.removeEventListener('keyup', onUp);
+    });
+  }
+
   // 触屏 / 鼠标滑动方向识别
   onSwipe(el: HTMLElement, handler: SwipeHandler, threshold: number = SWIPE_THRESHOLD): () => void {
     let startX = 0;

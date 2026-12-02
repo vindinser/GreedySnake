@@ -89,6 +89,12 @@ module.exports = (env, argv) => {
         }
       }
     },
+    // 体积预算：主包要小，按需 chunk 允许大（three.js 单独就有 765 KiB）
+    performance: {
+      hints: isProd ? "warning" : false,
+      maxEntrypointSize: 320 * 1024,
+      maxAssetSize: 900 * 1024
+    },
     // 指定webpack插件
     plugins: [
       new CleanWebpackPlugin(),

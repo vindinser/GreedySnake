@@ -7,6 +7,7 @@ import memory from './memory'
 import breakout from './breakout'
 import conway from './conway'
 import gomoku from './gomoku'
+import asteroids from './asteroids'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -17,7 +18,8 @@ const games: GameModule[] = [
   memory,
   breakout,
   conway,
-  gomoku
+  gomoku,
+  asteroids
 ]
 
 export default games

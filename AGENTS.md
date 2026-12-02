@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -89,6 +89,12 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/gomoku/logic.ts` | 五子棋 win detection + minimax with alpha-beta pruning as pure functions |
 | `src/games/gomoku/Gomoku.ts` | 五子棋 controller: canvas rendering, move history, undo, AI scheduling |
 | `src/games/gomoku/style.less` | 五子棋 styles (imported by the module, warm-wood theme) |
+| `src/games/asteroids/index.ts` | 小行星 game module: async mount with a loading placeholder, declares `category: '3d'` and `theme: 'asteroids'` |
+| `src/games/asteroids/runtime.ts` | The **only** `import()` boundary for three.js |
+| `src/games/asteroids/three-kit.ts` | The **only** static entry for `three` + postprocessing modules — one dynamic import, one chunk |
+| `src/games/asteroids/logic.ts` | 小行星 ship physics, collision and asteroid-splitting logic as pure functions |
+| `src/games/asteroids/Asteroids.ts` | 小行星 controller: three.js scene, InstancedMesh, bloom, particles, screen shake |
+| `src/games/asteroids/style.less` | 小行星 styles (imported by the module, deep-space teal theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -140,6 +146,8 @@ export class Game {
 
 `import type` produces no runtime dependency; `import()` is split into its own chunk under `dist/js/`. Give the chunk a name via the `webpackChunkName` magic comment so the output stays readable.
 
+**One library, one dynamic entry.** `splitChunks` has the default vendor merging disabled, so a module shared by several `import()` targets is **copied into each of them**. If a game needs a library plus its addons (`three` + `three/examples/jsm/postprocessing/*`), re-export them from a single module (`src/games/asteroids/three-kit.ts`) and `import()` that one module — otherwise a 765 KiB engine gets inlined once per entry. Verify with a case-sensitive search for a library-internal string across `dist/js/*.js`: it must appear in exactly one chunk.
+
 ## Key Implementation Details
 
 - **Grid system**: 10px increments. Stage is 304x304px, playable area is 30x30 cells (0–290px range).
@@ -161,6 +169,7 @@ export class Game {
 - **Board-game AI stays on the main thread but bounded**: 五子棋 searches with minimax + alpha-beta over a *candidate list* (empty cells within two steps of a stone, sorted by threat), not the whole 15×15 board — that is what keeps the branching factor ~12 instead of ~200. A 900 ms deadline aborts the search early so a deep "困难" turn can never freeze the page. Run the search in a `setTimeout(..., 30)` so the "思考中" state paints first; a synchronous search blocks the UI for its whole duration.
 - **`line-height: normal` differs between CJK and Latin**, so mixed-language siblings in a grid end up a few pixels apart (`.card-name` measured 22 px for "贪吃蛇" vs 17 px for "2048", which broke the card wall's row heights). Set an explicit `line-height` on any element whose text mixes scripts, and verify with `getBoundingClientRect()` — the eye does not catch 3 px.
 - **Baseline is Chrome 108, so newer CSS functions silently no-op**: `color-mix()` needs 111. To tint with an accent colour, compute `rgba()` in TS and expose it as a second custom property (`--card-glow`) instead of relying on `color-mix()`.
+- **WebGL works in headless Chrome even with `--disable-gpu`** (SwiftShader software rendering), so a 3D game can be exercised in E2E. Do not stop at "we got a context" — an empty context also returns one. Read the framebuffer back with `gl.readPixels` **inside your own `requestAnimationFrame` callback** (the game's loop renders first, so the buffer is still intact) and count non-black samples. `performance.getEntriesByType('resource')` returns nothing useful on `file://`, so chunk-download assertions have to happen at build-output level instead.
 
 ## Toolchain
 
@@ -184,6 +193,7 @@ export class Game {
 - `test/games-breakout.test.ts` — unit tests for the 打砖块 level rules (brick count, layout inside the field, row scoring, paddle clamping) + an async-mount test that actually boots the physics engine
 - `test/games-conway.test.ts` — unit tests for the 生命游戏 B3/S23 rules (birth, survival, death, blinker period, glider translation, stable patterns) and the pattern library
 - `test/games-gomoku.test.ts` — unit tests for the 五子棋 rules (five-in-a-row in all four directions, blocked runs don't win) and the AI (takes the win, blocks an open four, plays 天元 on an empty board, never mutates the input board)
+- `test/games-asteroids.test.ts` — unit tests for the 小行星 rules (wrap-around, circle collision, thrust/drag/speed cap, three-tier asteroid splitting, wave spawning)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

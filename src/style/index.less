@@ -264,6 +264,11 @@ body {
   .ic-blink {
     animation: ic-blink 2.2s ease-in-out infinite;
   }
+
+  // 陨石漂移
+  .ic-drift {
+    animation: ic-drift 4.2s ease-in-out infinite;
+  }
 }
 
 @keyframes ic-crawl {
@@ -296,6 +301,11 @@ body {
 @keyframes ic-blink {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.25; }
+}
+
+@keyframes ic-drift {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  50% { transform: translate(2px, -2.5px) rotate(24deg); }
 }
 
 .card-info {
