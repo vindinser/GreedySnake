@@ -1,6 +1,5 @@
-import type Asteroids from './Asteroids'
 import { GameModule } from '../types'
-import { createButton, createLoading, createOverlay } from '../../ui'
+import { mountLazy3d } from '../3d-mount'
 import './style.less'
 
 // 卡片图标：飞船与小行星（ic-drift 让陨石缓缓漂移）
@@ -19,28 +18,6 @@ const ICON = `
 </svg>
 `
 
-// 加载失败兜底：给出重试入口
-function showLoadError(container: HTMLElement, err: unknown, retry: () => void) {
-  const overlay = createOverlay({
-    html: '<div class="gs-error"><div class="gs-error-title">3D 引擎加载失败</div><div class="gs-error-msg"></div></div>'
-  });
-  const msgEl = overlay.el.querySelector('.gs-error-msg');
-  if (msgEl) msgEl.textContent = err instanceof Error ? err.message : String(err);
-  const box = overlay.el.querySelector('.gs-error');
-  if (box) {
-    box.appendChild(createButton({
-      label: '重试',
-      onClick: () => {
-        overlay.hide();
-        retry();
-      }
-    }));
-  }
-  container.innerHTML = '';
-  container.appendChild(overlay.el);
-  overlay.show();
-}
-
 const asteroids: GameModule = {
   id: 'asteroids',
   name: '小行星',
@@ -57,47 +34,11 @@ const asteroids: GameModule = {
     format: value => (typeof value === 'number' && value > 0 ? String(value) : '')
   },
   mount(container: HTMLElement) {
-    let cancelled = false;
-    let game: Asteroids | null = null;
-    let loading = false;
-
-    // three.js 按需下载：只有真正进入小行星时才会拉取
-    const load = () => {
-      if (cancelled || loading) return;
-      loading = true;
-      container.innerHTML = '';
-      container.appendChild(createLoading('正在准备 3D 场景…'));
-
-      import('./runtime')
-        .then(m => m.createAsteroids(container))
-        .then(instance => {
-          loading = false;
-          // 加载期间用户已经离开：直接销毁，不要挂到已卸载的 DOM 上
-          if (cancelled) {
-            instance.destroy();
-            return;
-          }
-          game = instance;
-        })
-        .catch(err => {
-          loading = false;
-          if (cancelled) return;
-          console.error('小行星加载失败:', err);
-          showLoadError(container, err, load);
-        });
-    };
-
-    load();
-
-    return {
-      destroy() {
-        cancelled = true;
-        if (game) {
-          game.destroy();
-          game = null;
-        }
-      }
-    };
+    return mountLazy3d({
+      container,
+      errorLabel: '小行星',
+      load: () => import('./runtime').then(m => m.createAsteroids(container))
+    });
   }
 }
 

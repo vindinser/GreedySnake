@@ -11,7 +11,8 @@ export async function createNeonSnake(container: HTMLElement): Promise<NeonSnake
     EffectComposer: kitSource.EffectComposer,
     RenderPass: kitSource.RenderPass,
     UnrealBloomPass: kitSource.UnrealBloomPass,
-    OutputPass: kitSource.OutputPass
+    OutputPass: kitSource.OutputPass,
+    createStage: kitSource.createStage
   };
   mountConsole(container);
   return new NeonSnake(container, kit);

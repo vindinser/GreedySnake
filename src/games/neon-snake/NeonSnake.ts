@@ -3,7 +3,7 @@ import { Direction, InputManager } from '../../core/input'
 import { audio } from '../../core/audio'
 import { storage } from '../../core/storage'
 import { createButton, createHud, createOverlay, Hud, Overlay } from '../../ui'
-import type { ThreeKit } from '../three-kit'
+import type { Stage, ThreeKit } from '../three-kit'
 import {
   BOOST_MAX,
   createBody,
@@ -34,7 +34,7 @@ export default class NeonSnake {
   private overlay!: Overlay;
   private loop: GameLoop;
   private input!: InputManager;
-  private resizeObserver?: ResizeObserver;
+  private stage!: Stage;
 
   // three.js 对象
   private renderer!: InstanceType<ThreeKit['THREE']['WebGLRenderer']>;
@@ -92,11 +92,6 @@ export default class NeonSnake {
     this.setupInput();
 
     this.loop = new GameLoop({ update: (dt) => this.update(dt), render: () => this.render() });
-    this.resize();
-    window.addEventListener('resize', this.resize);
-    const stage = container.querySelector<HTMLElement>('.cn-stage')!;
-    this.resizeObserver = new ResizeObserver(this.resize);
-    this.resizeObserver.observe(stage);
 
     this.reset();
     this.loop.start();
@@ -107,14 +102,26 @@ export default class NeonSnake {
     const { THREE } = this.kit;
     const size = GRID * CELL;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0x06040f, 1);
+    const stageElement = this.root.querySelector<HTMLElement>('.cn-stage')!;
+    this.stage = this.kit.createStage(THREE, this.kit, {
+      canvas: this.canvas,
+      observe: stageElement,
+      clear: 0x06040f,
+      fov: 46,
+      near: 0.1,
+      far: 200,
+      bloom: { strength: 1.05, radius: 0.7, threshold: 0.18 },
+      onResize: (width, height) => {
+        this.viewWidth = width;
+        this.viewHeight = height;
+      }
+    });
+    this.renderer = this.stage.renderer;
+    this.scene = this.stage.scene;
+    this.camera = this.stage.camera;
+    this.composer = this.stage.composer;
 
-    this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0x06040f, size * 1.6, size * 2.8);
-
-    this.camera = new THREE.PerspectiveCamera(46, 1, 0.1, 200);
     this.camera.position.set(0, size * 0.95, size * 0.72);
     this.camera.lookAt(0, 0, 0);
 
@@ -168,17 +175,6 @@ export default class NeonSnake {
     });
     this.foodMesh = new THREE.Mesh(foodGeo, foodMat);
     this.scene.add(this.foodMesh);
-
-    // 泛光
-    this.composer = new this.kit.EffectComposer(this.renderer);
-    this.composer.addPass(new this.kit.RenderPass(this.scene, this.camera));
-    this.composer.addPass(new this.kit.UnrealBloomPass(
-      new THREE.Vector2(this.viewWidth, this.viewHeight),
-      1.05,
-      0.7,
-      0.18
-    ));
-    this.composer.addPass(new this.kit.OutputPass());
   }
 
   // ========== 输入 ==========
@@ -419,45 +415,15 @@ export default class NeonSnake {
   }
 
   // ========== 画布与渲染 ==========
-  private resize = () => {
-    const stage = this.canvas.parentElement!;
-    const width = stage.clientWidth || 400;
-    const height = stage.clientHeight || Math.round(width * 0.66);
-    this.viewWidth = width;
-    this.viewHeight = height;
-
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.composer.setSize(width, height);
-  };
-
   private render() {
-    this.composer.render();
+    this.stage.render();
   }
 
   // ========== 销毁 ==========
   destroy() {
     this.loop.stop();
     this.input.destroy();
-    window.removeEventListener('resize', this.resize);
-    this.resizeObserver?.disconnect();
-
-    // 释放 GPU 资源
-    this.scene.traverse((object: any) => {
-      if (object.geometry) object.geometry.dispose();
-      const material = object.material;
-      if (Array.isArray(material)) {
-        for (const m of material) if (m.dispose) m.dispose();
-      } else if (material && material.dispose) {
-        material.dispose();
-      }
-    });
-    this.scene.clear();
+    this.stage.dispose();
     this.snakeMesh = null;
-    if (this.composer) this.composer.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
   }
 }

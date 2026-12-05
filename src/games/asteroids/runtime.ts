@@ -11,7 +11,8 @@ export async function createAsteroids(container: HTMLElement): Promise<Asteroids
     EffectComposer: kitSource.EffectComposer,
     RenderPass: kitSource.RenderPass,
     UnrealBloomPass: kitSource.UnrealBloomPass,
-    OutputPass: kitSource.OutputPass
+    OutputPass: kitSource.OutputPass,
+    createStage: kitSource.createStage
   };
   mountConsole(container);
   return new Asteroids(container, kit);

@@ -9,6 +9,8 @@ export { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 export { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 export { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 export { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+export { createStage } from './3d-stage'
+export type { Stage, StageOptions } from './3d-stage'
 
 // 3D 游戏控制器接收的一整套依赖
 export interface ThreeKit {
@@ -17,4 +19,5 @@ export interface ThreeKit {
   RenderPass: typeof import('three/examples/jsm/postprocessing/RenderPass.js').RenderPass;
   UnrealBloomPass: typeof import('three/examples/jsm/postprocessing/UnrealBloomPass.js').UnrealBloomPass;
   OutputPass: typeof import('three/examples/jsm/postprocessing/OutputPass.js').OutputPass;
+  createStage: typeof import('./3d-stage').createStage;
 }

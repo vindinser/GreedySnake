@@ -22,7 +22,7 @@ import {
 } from './logic'
 
 // three.js 的一整套依赖由 runtime.ts 动态加载后注入，类型定义在共享的 three-kit
-import type { ThreeKit } from '../three-kit'
+import type { Stage, ThreeKit } from '../three-kit'
 
 // 最高分存储键
 const BEST_KEY = 'asteroids.best';
@@ -59,7 +59,7 @@ export default class Asteroids {
   private overlay!: Overlay;
   private loop: GameLoop;
   private input!: InputManager;
-  private resizeObserver?: ResizeObserver;
+  private stage!: Stage;
 
   // three.js 对象
   private renderer!: InstanceType<ThreeKit['THREE']['WebGLRenderer']>;
@@ -123,11 +123,6 @@ export default class Asteroids {
     this.setupInput();
 
     this.loop = new GameLoop({ update: (dt) => this.update(dt), render: () => this.render() });
-    this.resize();
-    window.addEventListener('resize', this.resize);
-    const stage = container.querySelector<HTMLElement>('.cn-stage')!;
-    this.resizeObserver = new ResizeObserver(this.resize);
-    this.resizeObserver.observe(stage);
 
     this.reset();
     this.loop.start();
@@ -137,15 +132,26 @@ export default class Asteroids {
   private setupThree() {
     const { THREE } = this.kit;
 
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: false });
-    // 移动端别把分辨率拉太满，否则发热掉帧
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setClearColor(0x04060c, 1);
+    const stageElement = this.root.querySelector<HTMLElement>('.cn-stage')!;
+    this.stage = this.kit.createStage(THREE, this.kit, {
+      canvas: this.canvas,
+      observe: stageElement,
+      clear: 0x04060c,
+      fov: 50,
+      near: 1,
+      far: 900,
+      bloom: { strength: 0.85, radius: 0.6, threshold: 0.22 },
+      onResize: (width, height) => {
+        this.viewWidth = width;
+        this.viewHeight = height;
+      }
+    });
+    this.renderer = this.stage.renderer;
+    this.scene = this.stage.scene;
+    this.camera = this.stage.camera;
+    this.composer = this.stage.composer;
 
-    this.scene = new THREE.Scene();
     this.scene.fog = new THREE.Fog(0x04060c, 220, 420);
-
-    this.camera = new THREE.PerspectiveCamera(50, 1, 1, 900);
     this.camera.position.set(0, 215, 155);
     this.camera.lookAt(0, 0, -6);
 
@@ -210,18 +216,6 @@ export default class Asteroids {
     this.particlePoints = new THREE.Points(particleGeo, particleMat);
     this.particlePoints.frustumCulled = false;
     this.scene.add(this.particlePoints);
-
-    // 泛光
-    this.composer = new this.kit.EffectComposer(this.renderer);
-    this.composer.addPass(new this.kit.RenderPass(this.scene, this.camera));
-    const bloom = new this.kit.UnrealBloomPass(
-      new THREE.Vector2(this.viewWidth, this.viewHeight),
-      0.85,
-      0.6,
-      0.22
-    );
-    this.composer.addPass(bloom);
-    this.composer.addPass(new this.kit.OutputPass());
 
     this.dummy = new THREE.Object3D();
   }
@@ -501,21 +495,6 @@ export default class Asteroids {
   }
 
   // ========== 画布与渲染 ==========
-  private resize = () => {
-    const stage = this.canvas.parentElement!;
-    const width = stage.clientWidth || 400;
-    const height = stage.clientHeight || Math.round(width * 0.62);
-    this.viewWidth = width;
-    this.viewHeight = height;
-
-    // 像素比可能随窗口在不同 DPR 的屏幕之间移动而变化，每次都重算，并封顶 2
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(width, height, false);
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
-    this.composer.setSize(width, height);
-  };
-
   private render() {
     const { THREE } = this.kit;
 
@@ -572,30 +551,14 @@ export default class Asteroids {
     );
     this.camera.lookAt(0, 0, -6);
 
-    this.composer.render();
+    this.stage.render();
   }
 
   // ========== 销毁 ==========
   destroy() {
     this.loop.stop();
     this.input.destroy();
-    window.removeEventListener('resize', this.resize);
-    this.resizeObserver?.disconnect();
-
-    // 释放 GPU 资源：几何体、材质、渲染器、后处理
-    this.scene.traverse((object: any) => {
-      if (object.geometry) object.geometry.dispose();
-      const material = object.material;
-      if (Array.isArray(material)) {
-        for (const m of material) if (m.dispose) m.dispose();
-      } else if (material && material.dispose) {
-        material.dispose();
-      }
-    });
-    this.scene.clear();
-    if (this.composer) this.composer.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
+    this.stage.dispose();
     this.asteroids = [];
     this.bullets = [];
     this.particles = [];

@@ -1,6 +1,5 @@
-import type NeonSnake from './NeonSnake'
 import { GameModule } from '../types'
-import { createButton, createLoading, createOverlay } from '../../ui'
+import { mountLazy3d } from '../3d-mount'
 import './style.less'
 
 // 卡片图标：霓虹绿蛇身 + 品红光点（ic-crawl 让蛇身游动，ic-blink 让光点明灭）
@@ -15,28 +14,6 @@ const ICON = `
   <circle cx="29.5" cy="27.5" r="2.4" fill="#ff4fd8" class="ic-blink"/>
 </svg>
 `
-
-// 加载失败兜底：给出重试入口
-function showLoadError(container: HTMLElement, err: unknown, retry: () => void) {
-  const overlay = createOverlay({
-    html: '<div class="gs-error"><div class="gs-error-title">3D 引擎加载失败</div><div class="gs-error-msg"></div></div>'
-  });
-  const msgEl = overlay.el.querySelector('.gs-error-msg');
-  if (msgEl) msgEl.textContent = err instanceof Error ? err.message : String(err);
-  const box = overlay.el.querySelector('.gs-error');
-  if (box) {
-    box.appendChild(createButton({
-      label: '重试',
-      onClick: () => {
-        overlay.hide();
-        retry();
-      }
-    }));
-  }
-  container.innerHTML = '';
-  container.appendChild(overlay.el);
-  overlay.show();
-}
 
 const neonSnake: GameModule = {
   id: 'neon-snake',
@@ -53,46 +30,11 @@ const neonSnake: GameModule = {
     format: value => (typeof value === 'number' && value > 0 ? String(value) : '')
   },
   mount(container: HTMLElement) {
-    let cancelled = false;
-    let game: NeonSnake | null = null;
-    let loading = false;
-
-    // three.js 按需下载，与小行星共用同一个 chunk
-    const load = () => {
-      if (cancelled || loading) return;
-      loading = true;
-      container.innerHTML = '';
-      container.appendChild(createLoading('正在准备 3D 场景…'));
-
-      import('./runtime')
-        .then(m => m.createNeonSnake(container))
-        .then(instance => {
-          loading = false;
-          if (cancelled) {
-            instance.destroy();
-            return;
-          }
-          game = instance;
-        })
-        .catch(err => {
-          loading = false;
-          if (cancelled) return;
-          console.error('霓虹贪吃蛇加载失败:', err);
-          showLoadError(container, err, load);
-        });
-    };
-
-    load();
-
-    return {
-      destroy() {
-        cancelled = true;
-        if (game) {
-          game.destroy();
-          game = null;
-        }
-      }
-    };
+    return mountLazy3d({
+      container,
+      errorLabel: '霓虹贪吃蛇',
+      load: () => import('./runtime').then(m => m.createNeonSnake(container))
+    });
   }
 }
 
