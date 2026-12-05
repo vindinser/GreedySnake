@@ -25,6 +25,12 @@ module.exports = (env, argv) => {
     },
     // 设置mode
     mode: isProd ? "production" : "development",
+    // 开发服务器监听所有网卡，方便手机通过局域网访问做真机验证
+    devServer: {
+      host: "0.0.0.0",
+      allowedHosts: "all",
+      port: 8080
+    },
     // 指定webpack打包时要使用的模块
     module: {
       rules: [

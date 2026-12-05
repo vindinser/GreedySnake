@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import {
+  BOOST_DRAIN_PER_SEC,
+  BOOST_MAX,
+  BOOST_RECHARGE_PER_SEC,
+  boostedInterval,
   createBody,
   dirDelta,
   GRID,
@@ -7,6 +11,7 @@ import {
   isOpposite,
   sameCell,
   spawnFood,
+  stepBoost,
   stepInterval,
   stepSnake,
   Vec2
@@ -155,5 +160,39 @@ describe('霓虹蛇 / 速度', () => {
 
   it('有速度下限', () => {
     expect(stepInterval(100000)).toBeCloseTo(0.09, 5);
+  });
+});
+
+describe('霓虹蛇 / 加速', () => {
+  it('按住按速率消耗能量', () => {
+    const result = stepBoost(100, true, 0.5);
+    expect(result.energy).toBeCloseTo(100 - BOOST_DRAIN_PER_SEC * 0.5, 5);
+    expect(result.active).toBe(true);
+  });
+
+  it('松开按速率恢复能量', () => {
+    const result = stepBoost(20, false, 0.5);
+    expect(result.energy).toBeCloseTo(20 + BOOST_RECHARGE_PER_SEC * 0.5, 5);
+    expect(result.active).toBe(false);
+  });
+
+  it('能量不会低于 0 或高于上限', () => {
+    expect(stepBoost(1, true, 10).energy).toBe(0);
+    expect(stepBoost(BOOST_MAX - 1, false, 10).energy).toBe(BOOST_MAX);
+  });
+
+  it('能量为空时加速失效', () => {
+    expect(stepBoost(0, true, 0.1).active).toBe(false);
+  });
+
+  it('dt 为 0 时不改变状态', () => {
+    expect(stepBoost(50, true, 0)).toEqual({ energy: 50, active: true });
+    expect(stepBoost(50, false, 0)).toEqual({ energy: 50, active: false });
+  });
+
+  it('加速时步进间隔更短，但不低于加速下限', () => {
+    expect(boostedInterval(0, true)).toBeLessThan(stepInterval(0));
+    expect(boostedInterval(100000, true)).toBeCloseTo(0.055, 5);
+    expect(boostedInterval(0, false)).toBe(stepInterval(0));
   });
 });

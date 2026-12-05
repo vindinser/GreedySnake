@@ -5,13 +5,15 @@ import { storage } from '../../core/storage'
 import { createButton, createHud, createOverlay, Hud, Overlay } from '../../ui'
 import type { ThreeKit } from '../three-kit'
 import {
+  BOOST_MAX,
   createBody,
   Dir,
   GRID,
   isOpposite,
   spawnFood,
-  stepInterval,
+  stepBoost,
   stepSnake,
+  boostedInterval,
   Vec2
 } from './logic'
 
@@ -32,6 +34,7 @@ export default class NeonSnake {
   private overlay!: Overlay;
   private loop: GameLoop;
   private input!: InputManager;
+  private resizeObserver?: ResizeObserver;
 
   // three.js 对象
   private renderer!: InstanceType<ThreeKit['THREE']['WebGLRenderer']>;
@@ -56,6 +59,9 @@ export default class NeonSnake {
   private won = false;
   private stepAccumulator = 0;
   private elapsed = 0;
+  private boostHeld = false;
+  private boostEnergy = BOOST_MAX;
+  private boosting = false;
   private viewWidth = 1;
   private viewHeight = 1;
 
@@ -72,14 +78,15 @@ export default class NeonSnake {
     this.hud = createHud([
       { label: 'SCORE', value: 0 },
       { label: 'BEST', value: this.best },
-      { label: 'LEN', value: 3 }
+      { label: 'LEN', value: 3 },
+      { label: 'BOOST', value: BOOST_MAX }
     ]);
     const hudSlot = container.querySelector('#hudSlot')!;
     hudSlot.innerHTML = '';
     hudSlot.appendChild(this.hud.el);
 
     this.overlay = createOverlay({ html: '<div class="ns-over"></div>' });
-    container.querySelector('.ns-stage')!.appendChild(this.overlay.el);
+    container.querySelector('.cn-stage')!.appendChild(this.overlay.el);
 
     this.setupThree();
     this.setupInput();
@@ -87,6 +94,9 @@ export default class NeonSnake {
     this.loop = new GameLoop({ update: (dt) => this.update(dt), render: () => this.render() });
     this.resize();
     window.addEventListener('resize', this.resize);
+    const stage = container.querySelector<HTMLElement>('.cn-stage')!;
+    this.resizeObserver = new ResizeObserver(this.resize);
+    this.resizeObserver.observe(stage);
 
     this.reset();
     this.loop.start();
@@ -181,9 +191,11 @@ export default class NeonSnake {
     this.input.onKey('Enter', () => {
       if (this.over) this.reset();
     });
+    this.input.onHold('Shift', down => this.setBoost(down));
+    this.input.onHold(' ', down => this.setBoost(down));
 
     // 触屏方向键
-    const keys = this.root.querySelectorAll<HTMLElement>('.ns-key');
+    const keys = this.root.querySelectorAll<HTMLElement>('.cn-key[data-dir]');
     keys.forEach(key => {
       const dir = key.dataset.dir as Dir | undefined;
       if (!dir) return;
@@ -201,6 +213,35 @@ export default class NeonSnake {
       key.addEventListener('pointerleave', release);
       key.addEventListener('pointercancel', release);
     });
+
+    const boostKey = this.root.querySelector<HTMLElement>('.cn-key[data-hold="boost"]');
+    if (boostKey) {
+      const press = (event: Event) => {
+        event.preventDefault();
+        const e = event as PointerEvent;
+        if (boostKey.setPointerCapture) {
+          try { boostKey.setPointerCapture(e.pointerId); } catch (err) { /* 某些环境不支持 */ }
+        }
+        boostKey.classList.add('is-down');
+        this.setBoost(true);
+      };
+      const release = (event: Event) => {
+        event.preventDefault();
+        boostKey.classList.remove('is-down');
+        this.setBoost(false);
+      };
+      boostKey.addEventListener('pointerdown', press);
+      boostKey.addEventListener('pointerup', release);
+      boostKey.addEventListener('pointerleave', release);
+      boostKey.addEventListener('pointercancel', release);
+    }
+  }
+
+  private setBoost(down: boolean) {
+    if (this.over) return;
+    const wasBoosting = this.boosting;
+    this.boostHeld = down;
+    if (down && !wasBoosting && this.boostEnergy > 0) audio.play('blip');
   }
 
   // 转向：一个 tick 内只接受一次，且不允许 180° 反向
@@ -223,6 +264,9 @@ export default class NeonSnake {
     this.won = false;
     this.stepAccumulator = 0;
     this.elapsed = 0;
+    this.boostHeld = false;
+    this.boostEnergy = BOOST_MAX;
+    this.boosting = false;
     this.foodMesh.visible = true;
     this.foodMesh.position.copy(this.cellToWorld(this.food));
     this.overlay.hide();
@@ -314,8 +358,15 @@ export default class NeonSnake {
 
     if (this.over) return;
 
+    const boost = stepBoost(this.boostEnergy, this.boostHeld, dt);
+    this.boostEnergy = boost.energy;
+    this.boosting = boost.active;
+    this.snakeMaterial.emissiveIntensity = this.boosting ? 3.2 : 1.8;
+    this.headMesh.scale.setScalar(this.boosting ? 1.25 : 1);
+    this.updateBoostHud();
+
     this.stepAccumulator += dt;
-    const interval = stepInterval(this.score);
+    const interval = boostedInterval(this.score, this.boosting);
     let guard = 0;
     while (this.stepAccumulator >= interval && !this.over && guard < 4) {
       this.stepAccumulator -= interval;
@@ -333,9 +384,20 @@ export default class NeonSnake {
     this.hud.setItem(0, this.score);
     this.hud.setItem(1, this.best);
     this.hud.setItem(2, this.body.length);
+    this.updateBoostHud();
+  }
+
+  private updateBoostHud() {
+    this.hud.setItem(3, Math.round(this.boostEnergy));
+    const fill = this.root.querySelector<HTMLElement>('.ns-boost-fill');
+    if (fill) fill.style.width = this.boostEnergy + '%';
   }
 
   private showResult(title: string, desc: string) {
+    this.boostHeld = false;
+    this.boosting = false;
+    this.snakeMaterial.emissiveIntensity = 1.8;
+    this.headMesh.scale.setScalar(1);
     const box = this.overlay.el.querySelector('.ns-over')!;
     box.innerHTML = '';
     const titleEl = document.createElement('div');
@@ -358,9 +420,9 @@ export default class NeonSnake {
 
   // ========== 画布与渲染 ==========
   private resize = () => {
-    const width = this.canvas.clientWidth || 400;
-    const height = Math.round(width * 0.66);
-    this.canvas.style.height = height + 'px';
+    const stage = this.canvas.parentElement!;
+    const width = stage.clientWidth || 400;
+    const height = stage.clientHeight || Math.round(width * 0.66);
     this.viewWidth = width;
     this.viewHeight = height;
 
@@ -380,6 +442,7 @@ export default class NeonSnake {
     this.loop.stop();
     this.input.destroy();
     window.removeEventListener('resize', this.resize);
+    this.resizeObserver?.disconnect();
 
     // 释放 GPU 资源
     this.scene.traverse((object: any) => {

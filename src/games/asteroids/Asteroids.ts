@@ -59,6 +59,7 @@ export default class Asteroids {
   private overlay!: Overlay;
   private loop: GameLoop;
   private input!: InputManager;
+  private resizeObserver?: ResizeObserver;
 
   // three.js 对象
   private renderer!: InstanceType<ThreeKit['THREE']['WebGLRenderer']>;
@@ -116,7 +117,7 @@ export default class Asteroids {
     hudSlot.appendChild(this.hud.el);
 
     this.overlay = createOverlay({ html: '<div class="as-over"></div>' });
-    container.querySelector('.as-stage')!.appendChild(this.overlay.el);
+    container.querySelector('.cn-stage')!.appendChild(this.overlay.el);
 
     this.setupThree();
     this.setupInput();
@@ -124,6 +125,9 @@ export default class Asteroids {
     this.loop = new GameLoop({ update: (dt) => this.update(dt), render: () => this.render() });
     this.resize();
     window.addEventListener('resize', this.resize);
+    const stage = container.querySelector<HTMLElement>('.cn-stage')!;
+    this.resizeObserver = new ResizeObserver(this.resize);
+    this.resizeObserver.observe(stage);
 
     this.reset();
     this.loop.start();
@@ -237,9 +241,9 @@ export default class Asteroids {
 
   // 触屏 / 鼠标按键：按住持续转向与推进，开火可长按连发
   private setupTouchControls() {
-    const keys = this.root.querySelectorAll<HTMLElement>('.as-key');
+    const keys = this.root.querySelectorAll<HTMLElement>('.cn-key[data-hold], .cn-key[data-dir]');
     keys.forEach(key => {
-      const action = key.dataset.hold;
+      const action = key.dataset.hold || key.dataset.dir;
       if (!action) return;
 
       const press = (event: Event) => {
@@ -498,9 +502,9 @@ export default class Asteroids {
 
   // ========== 画布与渲染 ==========
   private resize = () => {
-    const width = this.canvas.clientWidth || 400;
-    const height = Math.round(width * 0.62);
-    this.canvas.style.height = height + 'px';
+    const stage = this.canvas.parentElement!;
+    const width = stage.clientWidth || 400;
+    const height = stage.clientHeight || Math.round(width * 0.62);
     this.viewWidth = width;
     this.viewHeight = height;
 
@@ -576,6 +580,7 @@ export default class Asteroids {
     this.loop.stop();
     this.input.destroy();
     window.removeEventListener('resize', this.resize);
+    this.resizeObserver?.disconnect();
 
     // 释放 GPU 资源：几何体、材质、渲染器、后处理
     this.scene.traverse((object: any) => {

@@ -89,3 +89,30 @@ export function stepSnake(body: Vec2[], dir: Dir, food: Vec2): StepResult {
 export function stepInterval(score: number): number {
   return Math.max(0.09, 0.22 - Math.floor(score / 50) * 0.015);
 }
+
+// 加速：按住消耗能量，松开恢复；能量为空时必须松开才能恢复
+export const BOOST_MAX = 100;
+export const BOOST_DRAIN_PER_SEC = 38;
+export const BOOST_RECHARGE_PER_SEC = 20;
+export const BOOST_SPEED_MULTIPLIER = 1.8;
+
+export interface BoostState {
+  energy: number;
+  active: boolean;
+}
+
+export function stepBoost(energy: number, held: boolean, dt: number): BoostState {
+  if (held) {
+    const next = Math.max(0, energy - BOOST_DRAIN_PER_SEC * dt);
+    return { energy: next, active: next > 0 };
+  }
+  return {
+    energy: Math.min(BOOST_MAX, energy + BOOST_RECHARGE_PER_SEC * dt),
+    active: false
+  };
+}
+
+export function boostedInterval(score: number, active: boolean): number {
+  const base = stepInterval(score);
+  return active ? Math.max(0.055, base / BOOST_SPEED_MULTIPLIER) : base;
+}

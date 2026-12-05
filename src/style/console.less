@@ -1,0 +1,450 @@
+// 可切换掌机外壳：布局与机身配色都由 ui/console.ts 注入的 class / CSS 变量驱动
+.console.console--portrait,
+.console.console--hybrid,
+.console.console--wide {
+  position: relative;
+  width: min(100%, 560px);
+  background: linear-gradient(180deg, var(--cn-shell-a, #3a3a3a) 0%, var(--cn-shell-b, #2c2c2c) 20%, var(--cn-shell-c, #1a1a1a) 100%);
+  border-color: var(--cn-shell-edge, #555);
+  color: var(--cn-shell-text, #888);
+}
+
+.cn-marquee {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 2px 8px 10px;
+  min-height: 30px;
+}
+
+.cn-brand {
+  font-size: 12px;
+  letter-spacing: 3px;
+  color: var(--cn-shell-text, #888);
+  text-shadow: 0 1px 0 #000;
+}
+
+.cn-screen-label {
+  flex: 1;
+  text-align: center;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: var(--cn-screen-glow, #a8d98a);
+}
+
+.cn-appearance-btn {
+  flex: none;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--cn-shell-edge, #555);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--cn-face-a, #444), var(--cn-face-b, #222));
+  color: var(--cn-face-text, #999);
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.cn-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: 0 6px;
+  padding: 10px;
+  border-radius: 14px;
+  background: #0a0a0a;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.cn-hud {
+  display: flex;
+  justify-content: center;
+  padding: 2px 4px 8px;
+  color: var(--cn-screen-glow, #a8d98a);
+  text-shadow: 0 0 8px var(--cn-screen-glow, #a8d98a);
+}
+
+.cn-hud .gs-hud {
+  gap: 18px;
+}
+
+.cn-hud .gs-hud-cell {
+  font-size: 12px;
+}
+
+.cn-stage {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 2px solid #333;
+  border-radius: 6px;
+  background: #04060c;
+  touch-action: none;
+}
+
+.cn-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cn-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 10px 6px;
+}
+
+.cn-pad {
+  display: grid;
+  flex: none;
+  gap: 3px;
+}
+
+.cn-pad--cross {
+  grid-template-areas:
+    ". up ."
+    "left center right"
+    ". down .";
+  grid-template-columns: repeat(3, 48px);
+  grid-template-rows: repeat(3, 48px);
+}
+
+.cn-pad--leftright {
+  grid-template-areas: "left right";
+  grid-template-columns: repeat(2, 58px);
+  grid-template-rows: 58px;
+}
+
+.cn-pad-center {
+  grid-area: center;
+  border-radius: 50%;
+  background: var(--cn-face-b, #222);
+  border: 2px solid var(--cn-face-edge, #555);
+}
+
+.cn-key--up { grid-area: up; }
+.cn-key--left { grid-area: left; }
+.cn-key--down { grid-area: down; }
+.cn-key--right { grid-area: right; }
+
+.cn-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 2px solid var(--cn-face-edge, #555);
+  border-radius: 8px;
+  background: linear-gradient(180deg, var(--cn-face-a, #444), var(--cn-face-b, #222));
+  color: var(--cn-face-text, #999);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.08s, box-shadow 0.12s, background 0.12s;
+
+  &:active,
+  &.is-down {
+    transform: translateY(2px);
+    background: linear-gradient(180deg, var(--cn-on-a, #222), var(--cn-on-b, #444));
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), inset 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 12px var(--cn-on-glow, rgba(255, 255, 255, 0.12));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--cn-screen-glow, #a8d98a);
+    outline-offset: 2px;
+  }
+}
+
+.cn-key--action {
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.1;
+}
+
+.cn-key--round {
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--cn-accent-a, #cc3333), var(--cn-accent-b, #aa2222));
+  color: #fff;
+}
+
+.cn-key--pill {
+  min-width: 86px;
+  border-radius: 999px;
+}
+
+.cn-key-caption {
+  font-size: 9px;
+  letter-spacing: 1px;
+  opacity: 0.8;
+}
+
+.cn-actions,
+.cn-center {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cn-center {
+  flex-direction: column;
+}
+
+.cn-key--start,
+.cn-key--select {
+  min-width: 62px;
+  min-height: 26px;
+  border-radius: 999px;
+  font-size: 9px;
+  letter-spacing: 1px;
+}
+
+.cn-decor {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 10px;
+  color: var(--cn-shell-text, #888);
+}
+
+.cn-decor .speaker-grille span {
+  background: var(--cn-shell-edge, #555);
+}
+
+.cn-bottom-text {
+  flex: 1;
+  text-align: right;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+// 大屏掌机：屏幕吃掉大部分高度，控制条在下方
+.console.console--hybrid {
+  display: flex;
+  flex-direction: column;
+
+  .cn-screen {
+    flex: 1;
+  }
+
+  .cn-stage {
+    height: min(58vh, 520px);
+    height: min(58dvh, 520px);
+  }
+
+  .cn-decor {
+    display: none;
+  }
+}
+
+// 复古竖机：保持接近贪吃蛇的小屏比例
+.console.console--portrait {
+  width: min(100%, 420px);
+
+  .cn-stage {
+    width: 304px;
+    max-width: 100%;
+    height: 304px;
+    margin: 0 auto;
+  }
+
+  .cn-decor {
+    display: flex;
+  }
+}
+
+// 横式掌机：横屏时按键移到屏幕两侧；竖屏自动退化为大屏掌机
+.console.console--wide {
+  width: min(100%, 900px);
+
+  .cn-stage {
+    height: min(62vh, 520px);
+    height: min(62dvh, 520px);
+  }
+
+  .cn-decor {
+    display: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .console.console--wide,
+  .console.console--hybrid {
+    width: min(100%, 900px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "marquee marquee marquee"
+      "pad screen actions";
+    align-items: center;
+    column-gap: 14px;
+    padding: 12px;
+
+    .cn-marquee { grid-area: marquee; }
+    .cn-screen { grid-area: screen; margin: 0; }
+    .cn-stage { height: calc(100dvh - 92px); min-height: 220px; }
+    .cn-controls { display: contents; }
+    .cn-pad { grid-area: pad; }
+    .cn-actions { grid-area: actions; flex-direction: column; }
+    .cn-center { display: none; }
+  }
+}
+
+@media (max-width: 480px) {
+  .console.console--hybrid,
+  .console.console--wide,
+  .console.console--portrait {
+    width: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    border-radius: 0;
+    padding: 12px;
+    box-shadow: none;
+  }
+
+  .cn-marquee { padding-bottom: 8px; }
+  .cn-screen { margin: 0; padding: 8px; }
+  .cn-controls { padding: 12px 4px calc(8px + env(safe-area-inset-bottom)); }
+  .cn-pad--cross { grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(3, 46px); }
+  .cn-pad--leftright { grid-template-columns: repeat(2, 54px); grid-template-rows: 54px; }
+  .cn-key--round { width: 58px; height: 58px; }
+  .cn-key--pill { min-width: 74px; }
+  .cn-decor { display: none; }
+}
+
+// 外观选择层
+.cn-picker {
+  position: absolute;
+  border-radius: inherit;
+  z-index: 60;
+
+  .cn-picker-panel {
+    width: min(92%, 420px);
+    max-height: 90%;
+    overflow: auto;
+    padding: 16px;
+    border: 2px solid var(--cn-shell-edge, #555);
+    border-radius: 16px;
+    background: linear-gradient(180deg, var(--cn-shell-a, #3a3a3a), var(--cn-shell-c, #1a1a1a));
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    color: var(--cn-shell-text, #ddd);
+  }
+}
+
+.cn-picker-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+  font-size: 15px;
+  letter-spacing: 2px;
+}
+
+.cn-picker-close {
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.cn-picker-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.cn-picker-tabs button {
+  flex: 1;
+  min-height: 38px;
+  border: 1px solid var(--cn-shell-edge, #555);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+
+  &.active {
+    background: var(--cn-screen-glow, #a8d98a);
+    color: #111;
+  }
+}
+
+.cn-picker-panel {
+  display: grid;
+  gap: 8px;
+
+  &[hidden] { display: none; }
+}
+
+.cn-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--cn-shell-edge, #555);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--cn-screen-glow, #a8d98a);
+  }
+}
+
+.cn-choice-title { font-size: 13px; }
+.cn-choice-desc { font-size: 10px; opacity: 0.65; }
+
+.cn-choice--body {
+  min-height: 42px;
+  text-align: center;
+}
+
+.cn-custom-color {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 12px;
+}
+
+.cn-custom-color input {
+  width: 52px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--cn-shell-edge, #555);
+  border-radius: 8px;
+  background: transparent;
+}
+
+.cn-picker-done {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cn-screen-glow, #a8d98a);
+  color: #111;
+  font: inherit;
+  font-weight: bold;
+  cursor: pointer;
+}

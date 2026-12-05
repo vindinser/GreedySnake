@@ -65,6 +65,7 @@ class App {
       card.type = 'button';
       card.className = 'game-card';
       card.dataset.category = game.category || '';
+      card.dataset.gameId = game.id;
       // 每张卡片用所属游戏的强调色
       if (game.accent) {
         card.style.setProperty('--card-accent', game.accent);
@@ -106,8 +107,8 @@ class App {
   // 刷新卡片上的纪录标签与底部统计
   private refreshRecords() {
     const cards = this.gameList.querySelectorAll<HTMLElement>('.game-card');
-    cards.forEach((card, index) => {
-      const game = games[index];
+    cards.forEach(card => {
+      const game = games.find(item => item.id === card.dataset.gameId);
       if (!game) return;
       const badge = card.querySelector<HTMLElement>('.card-record');
       if (!badge) return;

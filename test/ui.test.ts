@@ -1,5 +1,5 @@
-import { describe, it, expect, vi } from 'vitest'
-import { createButton, createHud, createLoading, createOverlay, createPanel } from '../src/ui'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { createButton, createHud, createLoading, createOverlay, createPanel, createConsole, deriveBodyPalette } from '../src/ui'
 
 describe('ui/createButton', () => {
   it('渲染文案与默认样式类', () => {
@@ -88,5 +88,69 @@ describe('ui/createLoading', () => {
     expect(el.className).toContain('gs-loading');
     expect(el.querySelector('.gs-loading-spinner')).toBeTruthy();
     expect(el.querySelector('.gs-loading-text')?.textContent).toBe('载入中…');
+  });
+});
+
+describe('ui/deriveBodyPalette', () => {
+  it('相同输入得到相同调色板', () => {
+    expect(deriveBodyPalette('#35e0d0')).toEqual(deriveBodyPalette('#35e0d0'));
+  });
+
+  it('黑色与白色机身使用不同文字色', () => {
+    const black = deriveBodyPalette('#000000');
+    const white = deriveBodyPalette('#ffffff');
+    expect(black.faceText).not.toBe(white.faceText);
+  });
+
+  it('输出都是合法颜色值', () => {
+    const palette = deriveBodyPalette('#35e0d0');
+    for (const value of Object.values(palette)) {
+      expect(value).toMatch(/^(#[0-9a-f]{6}|rgba\([\d.,]+\))$/i);
+    }
+  });
+});
+
+describe('ui/createConsole', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('按默认值渲染大屏外壳与机身', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, {
+      gameId: 'test', accent: '#35e0d0', shellDefault: 'hybrid', bodyDefault: 'auto',
+      dpad: 'leftright', actions: [{ id: 'fire', label: 'A', hold: true }]
+    });
+    expect(shell.el.classList.contains('console--hybrid')).toBe(true);
+    expect(shell.el.dataset.body).toBe('auto');
+    expect(shell.buttons.left).toBeTruthy();
+    expect(shell.buttons.right).toBeTruthy();
+    expect(shell.buttons.fire).toBeTruthy();
+    shell.dispose();
+  });
+
+  it('切换外壳与机身只改外观并写入存档', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, { gameId: 'test', accent: '#35e0d0' });
+    shell.setShell('portrait');
+    shell.setBody('ivory');
+    expect(shell.el.classList.contains('console--portrait')).toBe(true);
+    expect(shell.el.dataset.shell).toBe('portrait');
+    expect(shell.el.dataset.body).toBe('ivory');
+    expect(localStorage.getItem('gs:shell.test')).toBe('"portrait"');
+    expect(localStorage.getItem('gs:console.body.test')).toBe('"ivory"');
+    shell.dispose();
+  });
+
+  it('外观按钮打开选择层，dispose 后不再响应', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, { gameId: 'test', accent: '#35e0d0' });
+    const button = container.querySelector<HTMLButtonElement>('.cn-appearance-btn')!;
+    const picker = container.querySelector<HTMLElement>('.cn-picker')!;
+    button.click();
+    expect(picker.classList.contains('show')).toBe(true);
+    container.querySelector<HTMLButtonElement>('[data-close-picker]')!.click();
+    expect(picker.classList.contains('show')).toBe(false);
+    shell.dispose();
+    button.click();
+    expect(picker.classList.contains('show')).toBe(false);
   });
 });

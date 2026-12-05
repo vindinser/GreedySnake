@@ -241,3 +241,33 @@ body.theme-neon {
     font-size: 9px;
   }
 }
+
+// 加速能量条：放在屏幕内、画面上方，不占掌机按键区
+.ns-boost {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 8px;
+  color: var(--cn-screen-glow, #b6ff3d);
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.ns-boost-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.ns-boost-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7ac21f, #d9ff9e);
+  box-shadow: 0 0 8px rgba(182, 255, 61, 0.6);
+  transition: width 0.08s linear;
+}

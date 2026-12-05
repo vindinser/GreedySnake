@@ -7,11 +7,37 @@ import { mkdtempSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { check3dScene, leave3dGame } from './e2e/3d-game.mjs'
 
 const HERE = fileURLToPath(new URL('.', import.meta.url))
 const DIST_INDEX = resolve(HERE, '../dist/index.html')
 const SHOT_DIR = resolve(HERE, '../output/playwright')
 const PORT = 9333
+
+// 注册表期望清单：新增游戏只改这里，主页数量/名称/分类计数都从它推导
+const EXPECTED_GAMES = [
+  { id: 'snake', name: '贪吃蛇', category: 'arcade', accent: '#44cc44' },
+  { id: 'dragon52', name: '游龙52式', category: 'card', accent: '#ff4d6d' },
+  { id: '2048', name: '2048', category: 'puzzle', accent: '#ed9b40' },
+  { id: 'minesweeper', name: '扫雷', category: 'puzzle', accent: '#7fb3d5' },
+  { id: 'memory', name: '翻牌配对', category: 'puzzle', accent: '#d4af6a' },
+  { id: 'breakout', name: '打砖块', category: 'arcade', accent: '#4dabf7' },
+  { id: 'conway', name: '生命游戏', category: 'puzzle', accent: '#b07cff' },
+  { id: 'gomoku', name: '五子棋', category: 'board', accent: '#e8b23a' },
+  { id: 'asteroids', name: '小行星', category: '3d', accent: '#35e0d0' },
+  { id: 'neon-snake', name: '霓虹贪吃蛇', category: '3d', accent: '#b6ff3d' }
+]
+const EXPECTED_COUNT = EXPECTED_GAMES.length
+const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
+const CATEGORY_LABELS = { arcade: '街机', puzzle: '益智', card: '卡牌', board: '棋盘', '3d': '3D' }
+const CATEGORY_ORDER = ['arcade', 'puzzle', 'card', 'board', '3d']
+const CATEGORY_COUNTS = EXPECTED_GAMES.reduce((counts, game) => {
+  counts[game.category] = (counts[game.category] || 0) + 1
+  return counts
+}, {})
+const EXPECTED_CHIPS = ['全部', ...CATEGORY_ORDER
+  .filter(category => CATEGORY_COUNTS[category])
+  .map(category => CATEGORY_LABELS[category])].join('|')
 
 const BROWSER_CANDIDATES = [
   'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
@@ -116,9 +142,9 @@ try {
 
   // ========== 1. 主页 ==========
   const cardCount = await evaluate(`document.querySelectorAll('.game-card').length`)
-  check('主页渲染出 10 张游戏卡片', cardCount === 10, `实际 ${cardCount}`)
+  check(`主页渲染出 ${EXPECTED_COUNT} 张游戏卡片`, cardCount === EXPECTED_COUNT, `实际 ${cardCount}`)
   const cardNames = await evaluate(`[...document.querySelectorAll('.card-name')].map(e => e.textContent).join('|')`)
-  check('卡片包含十款游戏', cardNames === '贪吃蛇|游龙52式|2048|扫雷|翻牌配对|打砖块|生命游戏|五子棋|小行星|霓虹贪吃蛇', cardNames)
+  check('卡片包含注册表期望的全部游戏', cardNames === EXPECTED_NAMES, cardNames)
   const homeHash = await evaluate(`window.location.hash`)
   check('初始路由为空（视作主页）', homeHash === '', `hash=${homeHash}`)
 
@@ -145,17 +171,17 @@ try {
 
   // 每张卡片带所属游戏的强调色
   const accents = await evaluate(`[...document.querySelectorAll('.game-card')].map(c => c.style.getPropertyValue('--card-accent'))`)
-  check('每张卡片都有强调色', accents.length === 10 && accents.every(a => /^#[0-9a-fA-F]{6}$/.test(a)), accents.join(','))
+  check('每张卡片都有强调色', accents.length === EXPECTED_COUNT && accents.every(a => /^#[0-9a-fA-F]{6}$/.test(a)), accents.join(','))
 
   // 分类芯片只列出注册表里真实存在的分类
   const chips = await evaluate(`[...document.querySelectorAll('.filter-chip')].map(c => c.textContent).join('|')`)
-  check('分类芯片来自注册表（3D 因小行星自动出现）', chips === '全部|街机|益智|卡牌|棋盘|3D', chips)
+  check('分类芯片来自注册表', chips === EXPECTED_CHIPS, chips)
 
   // 筛选：益智
   await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '益智').click()`)
   await sleep(350)
   const puzzleCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
-  check('筛选「益智」只剩益智游戏', puzzleCount === 4, `可见 ${puzzleCount}`)
+  check('筛选「益智」只剩益智游戏', puzzleCount === CATEGORY_COUNTS.puzzle, `可见 ${puzzleCount}`)
   const activeChip = await evaluate(`document.querySelector('.filter-chip--active')?.textContent || ''`)
   check('选中的芯片高亮', activeChip === '益智', activeChip)
 
@@ -163,34 +189,34 @@ try {
   await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '街机').click()`)
   await sleep(350)
   const arcadeCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
-  check('筛选「街机」只剩街机游戏', arcadeCount === 2, `可见 ${arcadeCount}`)
+  check('筛选「街机」只剩街机游戏', arcadeCount === CATEGORY_COUNTS.arcade, `可见 ${arcadeCount}`)
 
   // 切回全部
   await evaluate(`[...document.querySelectorAll('.filter-chip')].find(c => c.textContent === '全部').click()`)
   await sleep(350)
   const allCount = await evaluate(`document.querySelectorAll('.game-card:not(.game-card--hidden)').length`)
-  check('切回「全部」恢复 10 款', allCount === 10, `可见 ${allCount}`)
+  check(`切回「全部」恢复 ${EXPECTED_COUNT} 款`, allCount === EXPECTED_COUNT, `可见 ${allCount}`)
 
   // 图标微动效：卡片上的 SVG 确实带动画，且不是 none
   const animated = await evaluate(`[...document.querySelectorAll('.card-screen svg [class^="ic-"]')]
     .filter(el => { const n = getComputedStyle(el).animationName; return n && n !== 'none' })
     .map(el => getComputedStyle(el).animationName)`)
-  check('卡片图标都在播放 CSS 动画', animated.length >= 8, `${animated.length} 个：${animated.join(',')}`)
+  check('卡片图标都在播放 CSS 动画', animated.length >= Math.min(8, EXPECTED_COUNT), `${animated.length} 个：${animated.join(',')}`)
 
   // 最高成绩标签与底部统计
   await evaluate(`localStorage.setItem('gs:snake.best', '42')`)
-  await evaluate(`document.querySelectorAll('.game-card')[0].click()`)
+  await evaluate(`document.querySelector('[data-game-id="snake"]').click()`)
   await sleep(400)
   await evaluate(`document.getElementById('backBtn').click()`)
   await sleep(400)
-  const snakeBadge = await evaluate(`document.querySelectorAll('.card-record')[0].textContent`)
+  const snakeBadge = await evaluate(`document.querySelector('[data-game-id="snake"] .card-record').textContent`)
   check('卡片显示最高成绩标签', snakeBadge === '最佳 42', snakeBadge)
   const statsText = await evaluate(`document.getElementById('homeStats').textContent`)
-  check('底部显示游戏总数与纪录数', /共 10 款游戏 · 已创下 \d+ 项纪录/.test(statsText), statsText)
+  check('底部显示游戏总数与纪录数', new RegExp(`共 ${EXPECTED_COUNT} 款游戏 · 已创下 \\d+ 项纪录`).test(statsText), statsText)
 
   // 主题 token 进出游戏要复原
   const baseAccent = await evaluate(`getComputedStyle(document.body).getPropertyValue('--gs-accent').trim()`)
-  await evaluate(`document.querySelectorAll('.game-card')[2].click()`)
+  await evaluate(`document.querySelector('[data-game-id="2048"]').click()`)
   await sleep(400)
   const gameAccent = await evaluate(`getComputedStyle(document.body).getPropertyValue('--gs-accent').trim()`)
   check('进入游戏后 --gs-accent 切到该游戏主题', gameAccent === '#ed9b40', `${baseAccent} -> ${gameAccent}`)
@@ -202,7 +228,7 @@ try {
   await shot('01-home.png')
 
   // ========== 2. 点击进入贪吃蛇：路由与挂载 ==========
-  await evaluate(`document.querySelectorAll('.game-card')[0].click()`)
+  await evaluate(`document.querySelector('[data-game-id="snake"]').click()`)
   await sleep(400)
   const snakeHash = await evaluate(`window.location.hash`)
   check('路由变为 #/snake', snakeHash === '#/snake', snakeHash)
@@ -256,7 +282,7 @@ try {
   // ========== 8. 游龙52式与主题 ==========
   await evaluate(`window.location.hash = '#/home'`)
   await sleep(300)
-  await evaluate(`document.querySelectorAll('.game-card')[1].click()`)
+  await evaluate(`document.querySelector('[data-game-id="dragon52"]').click()`)
   await sleep(400)
   const dragonHash = await evaluate(`window.location.hash`)
   check('路由变为 #/dragon52', dragonHash === '#/dragon52', dragonHash)
@@ -713,54 +739,35 @@ try {
   check('返回主页后五子棋主题已移除', gmThemeOff === true)
 
   // ========== 17. 小行星（3D） ==========
-  await evaluate(`window.location.hash = '#/asteroids'`)
-  // three.js 是按需 chunk，要等它下载并建好场景
-  let asMounted = false
-  for (let i = 0; i < 60; i++) {
-    await sleep(200)
-    asMounted = await evaluate(`!!document.querySelector('#gameContent canvas')`)
-    if (asMounted) break
-  }
-  check('小行星挂载成功（three.js 按需加载完成）', asMounted === true)
-  await sleep(1200)
+  await check3dScene({
+    id: 'asteroids', name: '小行星', theme: 'asteroids',
+    evaluate, check, sleep, minColors: 20
+  })
 
-  const asTheme = await evaluate(`document.body.classList.contains('theme-asteroids')`)
-  check('小行星应用 theme-asteroids 主题', asTheme === true)
-
-  const asGL = await evaluate(`(() => {
-    const c = document.querySelector('#gameContent canvas')
-    if (!c) return { none: true }
-    const gl = c.getContext('webgl2') || c.getContext('webgl')
-    return {
-      size: c.width + 'x' + c.height,
-      hasGL: !!gl,
-      version: gl ? gl.getParameter(gl.VERSION) : ''
-    }
+  const asShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('小行星默认使用大屏掌机外壳', asShell === 'hybrid', String(asShell))
+  const asStageSize = await evaluate(`(() => {
+    const r = document.querySelector('#gameContent .cn-stage').getBoundingClientRect()
+    return { w: Math.round(r.width), h: Math.round(r.height) }
   })()`)
-  check('3D 画布拿到了 WebGL 上下文', asGL.hasGL === true && !asGL.none, JSON.stringify(asGL))
+  check('大屏掌机画面高度 ≥ 300px', asStageSize.h >= 300, JSON.stringify(asStageSize))
 
-  // 读回渲染结果：有大量非黑像素说明场景真的画出来了（而不只是建了个空 WebGL 上下文）
-  const asPixels = await evaluate(`new Promise(resolve => {
-    requestAnimationFrame(() => {
-      const c = document.querySelector('#gameContent canvas')
-      if (!c) { resolve({ nonBlack: 0 }); return }
-      const gl = c.getContext('webgl2') || c.getContext('webgl')
-      if (!gl) { resolve({ nonBlack: 0 }); return }
-      const w = c.width, h = c.height
-      const px = new Uint8Array(w * h * 4)
-      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
-      let nonBlack = 0
-      const colors = new Set()
-      for (let i = 0; i < px.length; i += 4 * 37) {
-        if (px[i] + px[i + 1] + px[i + 2] > 24) nonBlack++
-        colors.add(px[i] + ',' + px[i + 1] + ',' + px[i + 2])
-      }
-      resolve({ nonBlack, colors: colors.size })
-    })
-  })`)
-  check('3D 场景已渲染出内容', asPixels.nonBlack > 500, JSON.stringify(asPixels))
-  // 泛光会把亮部晕开成一圈渐变，画面色彩层次应当很丰富
-  check('辉光产生了丰富的色彩层次', asPixels.colors > 20, `颜色数 ${asPixels.colors}`)
+  await evaluate(`document.querySelector('#gameContent canvas').dataset.keep = '1'`)
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="portrait"]').click()`)
+  await sleep(300)
+  const asShellSwitched = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('可切换为复古竖机外壳', asShellSwitched === 'portrait', String(asShellSwitched))
+  await evaluate(`document.querySelector('[data-picker-tab="body"]').click()`)
+  await evaluate(`document.querySelector('[data-body-choice="ivory"]').click()`)
+  await sleep(200)
+  const asBody = await evaluate(`document.querySelector('#gameContent .console')?.dataset.body`)
+  check('机身可独立更换', asBody === 'ivory', String(asBody))
+  const asKept = await evaluate(`document.querySelector('#gameContent canvas')?.dataset.keep === '1'`)
+  check('切换外壳与机身不重开游戏', asKept === true)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(200)
 
   // 操作：推进 + 开火，不应抛异常
   await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowUp', bubbles:true}))`)
@@ -776,83 +783,44 @@ try {
   check('分数信息条已渲染', /^\d+$/.test(asScore), `score=${asScore}`)
 
   // 触屏按键：手机上唯一的操控入口，必须存在、够大、且接对了动作
-  const touchKeys = await evaluate(`[...document.querySelectorAll('.as-key')].map(b => {
+  const touchKeys = await evaluate(`[...document.querySelectorAll('.cn-key[data-hold], .cn-key[data-dir]')].map(b => {
     const r = b.getBoundingClientRect()
-    return { hold: b.dataset.hold || '', h: Math.round(r.height), w: Math.round(r.width) }
+    return { hold: b.dataset.hold || b.dataset.dir || '', label: b.textContent.trim(), h: Math.round(r.height), w: Math.round(r.width) }
   })`)
   check('有一组可点的触屏按键', touchKeys.length === 4, JSON.stringify(touchKeys))
   check('每个按键都够大（≥44px 高）', touchKeys.every(k => k.h >= 44), `高度 ${touchKeys.map(k => k.h).join(',')}`)
   check('四个按键分别对应左转/右转/推进/开火', touchKeys.map(k => k.hold).join(',') === 'left,right,thrust,fire', touchKeys.map(k => k.hold).join(','))
+  check('左右转向键标签正确', touchKeys[0].label === '◀' && touchKeys[1].label === '▶', touchKeys.slice(0, 2).map(k => k.label).join(','))
 
   // 按下 / 抬起要真正进入、解除按下态
-  await evaluate(`document.querySelector('.as-key[data-hold="left"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 1}))`)
+  await evaluate(`document.querySelector('.cn-key[data-dir="left"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 1}))`)
   await sleep(150)
-  const keyDown = await evaluate(`document.querySelector('.as-key[data-hold="left"]').classList.contains('is-down')`)
+  const keyDown = await evaluate(`document.querySelector('.cn-key[data-dir="left"]').classList.contains('is-down')`)
   check('按下触屏键进入按下态', keyDown === true)
-  await evaluate(`document.querySelector('.as-key[data-hold="left"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 1}))`)
+  await evaluate(`document.querySelector('.cn-key[data-dir="left"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 1}))`)
   await sleep(150)
-  const keyUp = await evaluate(`!document.querySelector('.as-key[data-hold="left"]').classList.contains('is-down')`)
+  const keyUp = await evaluate(`!document.querySelector('.cn-key[data-dir="left"]').classList.contains('is-down')`)
   check('抬起触屏键解除按下态', keyUp === true)
 
   // 长按开火不应把场景弄崩
-  await evaluate(`document.querySelector('.as-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 2}))`)
+  await evaluate(`document.querySelector('.cn-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 2}))`)
   await sleep(700)
-  await evaluate(`document.querySelector('.as-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 2}))`)
+  await evaluate(`document.querySelector('.cn-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 2}))`)
   await sleep(200)
   const afterFire = await evaluate(`!!document.querySelector('#gameContent canvas')`)
   check('长按开火后场景仍在运行', afterFire === true, '')
   await shot('11-asteroids.png')
 
-  await evaluate(`document.getElementById('backBtn').click()`)
-  await sleep(500)
-  const asThemeOff = await evaluate(`!document.body.classList.contains('theme-asteroids')`)
-  check('返回主页后小行星主题已移除', asThemeOff === true)
+  await leave3dGame({ name: '小行星', theme: 'asteroids', evaluate, check, sleep })
 
   // ========== 18. 霓虹 3D 贪吃蛇 ==========
-  await evaluate(`window.location.hash = '#/neon-snake'`)
-  let nsMounted = false
-  for (let i = 0; i < 60; i++) {
-    await sleep(200)
-    nsMounted = await evaluate(`!!document.querySelector('#gameContent canvas')`)
-    if (nsMounted) break
-  }
-  check('霓虹贪吃蛇挂载成功（three.js 按需加载完成）', nsMounted === true)
-  await sleep(1200)
-
-  const nsTheme = await evaluate(`document.body.classList.contains('theme-neon')`)
-  check('霓虹贪吃蛇应用 theme-neon 主题', nsTheme === true)
-
-  const nsGL = await evaluate(`(() => {
-    const c = document.querySelector('#gameContent canvas')
-    if (!c) return { none: true }
-    const gl = c.getContext('webgl2') || c.getContext('webgl')
-    return { size: c.width + 'x' + c.height, hasGL: !!gl }
-  })()`)
-  check('霓虹蛇的 3D 画布拿到了 WebGL 上下文', nsGL.hasGL === true && !nsGL.none, JSON.stringify(nsGL))
-
-  const nsPixels = await evaluate(`new Promise(resolve => {
-    requestAnimationFrame(() => {
-      const c = document.querySelector('#gameContent canvas')
-      if (!c) { resolve({ nonBlack: 0, colors: 0 }); return }
-      const gl = c.getContext('webgl2') || c.getContext('webgl')
-      if (!gl) { resolve({ nonBlack: 0, colors: 0 }); return }
-      const w = c.width, h = c.height
-      const px = new Uint8Array(w * h * 4)
-      gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px)
-      let nonBlack = 0
-      const colors = new Set()
-      for (let i = 0; i < px.length; i += 4 * 37) {
-        if (px[i] + px[i + 1] + px[i + 2] > 24) nonBlack++
-        colors.add(px[i] + ',' + px[i + 1] + ',' + px[i + 2])
-      }
-      resolve({ nonBlack, colors: colors.size })
-    })
-  })`)
-  check('霓虹蛇场景已渲染出内容', nsPixels.nonBlack > 500, JSON.stringify(nsPixels))
-  check('霓虹蛇的辉光产生了色彩层次', nsPixels.colors > 15, `颜色数 ${nsPixels.colors}`)
+  await check3dScene({
+    id: 'neon-snake', name: '霓虹贪吃蛇', theme: 'neon',
+    evaluate, check, sleep, minColors: 15
+  })
 
   // 方向键：手机上唯一能转向的入口
-  const nsKeys = await evaluate(`[...document.querySelectorAll('.ns-key')].map(b => {
+  const nsKeys = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => {
     const r = b.getBoundingClientRect()
     return { dir: b.dataset.dir || '', h: Math.round(r.height), w: Math.round(r.width) }
   })`)
@@ -860,7 +828,39 @@ try {
   check('每个方向键都够大（≥44px 高）', nsKeys.every(k => k.h >= 44), `高度 ${nsKeys.map(k => k.h).join(',')}`)
   check('方向键依次对应上/左/下/右', nsKeys.map(k => k.dir).join(',') === 'up,left,down,right', nsKeys.map(k => k.dir).join(','))
 
-  await evaluate(`document.querySelector('.ns-key[data-dir="down"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 3}))`)
+  const nsBoost = await evaluate(`(() => {
+    const b = document.querySelector('.cn-key[data-hold="boost"]')
+    if (!b) return { exists: false }
+    const r = b.getBoundingClientRect()
+    return { exists: true, x: Math.round(r.left), y: Math.round(r.top), h: Math.round(r.height), vw: window.innerWidth }
+  })()`)
+  check('右侧有加速键', nsBoost.exists && nsBoost.x > nsBoost.vw / 2, JSON.stringify(nsBoost))
+  check('加速键够大（≥44px 高）', nsBoost.h >= 44, String(nsBoost.h))
+
+  await evaluate(`window.location.hash = '#/home'`)
+  await sleep(300)
+  await evaluate(`window.location.hash = '#/neon-snake'`)
+  for (let i = 0; i < 40; i++) {
+    await sleep(200)
+    if (await evaluate(`!!document.querySelector('#gameContent canvas')`)) break
+  }
+  await sleep(300)
+  const boostEnergy = () => evaluate(`Number(document.querySelector('#hudSlot .gs-hud-cell:nth-child(4) .gs-hud-value')?.textContent || 0)`)
+  const energyBefore = await boostEnergy()
+  await evaluate(`document.querySelector('.cn-key[data-hold="boost"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 4}))`)
+  await sleep(400)
+  const energyDuring = await boostEnergy()
+  check('按住加速消耗能量', energyDuring < energyBefore, `${energyBefore} -> ${energyDuring}`)
+  const boostDown = await evaluate(`document.querySelector('.cn-key[data-hold="boost"]').classList.contains('is-down')`)
+  check('加速键进入按下态', boostDown === true)
+  await evaluate(`document.querySelector('.cn-key[data-hold="boost"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 4}))`)
+  await sleep(400)
+  const energyAfter = await boostEnergy()
+  check('松开加速恢复能量', energyAfter > energyDuring, `${energyDuring} -> ${energyAfter}`)
+  const boostUp = await evaluate(`!document.querySelector('.cn-key[data-hold="boost"]').classList.contains('is-down')`)
+  check('松开加速键解除按下态', boostUp === true)
+
+  await evaluate(`document.querySelector('.cn-key[data-dir][data-dir="down"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 3}))`)
   await sleep(700)
   const nsAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
   check('按方向键后游戏仍在运行', nsAlive === true, '')
@@ -868,10 +868,7 @@ try {
   check('霓虹蛇分数信息条已渲染', /^\d+$/.test(nsScore), `score=${nsScore}`)
   await shot('12-neon-snake.png')
 
-  await evaluate(`document.getElementById('backBtn').click()`)
-  await sleep(500)
-  const nsThemeOff = await evaluate(`!document.body.classList.contains('theme-neon')`)
-  check('返回主页后霓虹蛇主题已移除', nsThemeOff === true)
+  await leave3dGame({ name: '霓虹贪吃蛇', theme: 'neon', evaluate, check, sleep })
 
   // ========== 19. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
@@ -881,9 +878,9 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [[6, '生命游戏'], [8, '小行星'], [9, '霓虹贪吃蛇']]
-  for (const [index, gameName] of widestPanels) {
-    await evaluate(`document.querySelectorAll('.game-card')[${index}].click()`)
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇']]
+  for (const [gameId, gameName] of widestPanels) {
+    await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
     for (let i = 0; i < 40; i++) {
       await sleep(200)
@@ -892,6 +889,33 @@ try {
     await sleep(600)
     const overflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
     check(`${gameName}在 390px 视口下不横向溢出`, overflow <= 0, `超出 ${overflow}px`)
+    await shot(`mobile-${gameId}.png`)
+    await evaluate(`document.getElementById('backBtn').click()`)
+    await sleep(400)
+  }
+
+  await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
+  await sleep(500)
+  await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇']]) {
+    await evaluate(`window.location.hash = '#/${gameId}'`)
+    for (let i = 0; i < 40; i++) {
+      await sleep(200)
+      if (await evaluate(`!!document.querySelector('#gameContent canvas')`)) break
+    }
+    await sleep(600)
+    const layout = await evaluate(`(() => {
+      const rect = selector => {
+        const el = document.querySelector(selector)
+        if (!el) return null
+        const r = el.getBoundingClientRect()
+        return { left: r.left, right: r.right, width: r.width, height: r.height }
+      }
+      return { pad: rect('.cn-pad'), screen: rect('.cn-stage'), actions: rect('.cn-actions') }
+    })()`)
+    check(`${gameName}横屏屏宽 ≥ 500px`, layout.screen.width >= 500, JSON.stringify(layout.screen))
+    check(`${gameName}横屏按键分居屏幕两侧`, layout.pad.right <= layout.screen.left && (!layout.actions || layout.actions.left >= layout.screen.right), JSON.stringify(layout))
+    await shot(`landscape-${gameId}.png`)
     await evaluate(`document.getElementById('backBtn').click()`)
     await sleep(400)
   }
