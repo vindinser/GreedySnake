@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -100,6 +100,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/neon-snake/logic.ts` | 霓虹贪吃蛇 step/collision/food/speed rules as pure functions |
 | `src/games/neon-snake/NeonSnake.ts` | 霓虹贪吃蛇 controller: CatmullRomCurve3 + TubeGeometry body, bloom, touch d-pad |
 | `src/games/neon-snake/style.less` | 霓虹贪吃蛇 styles (imported by the module, neon-lime theme) |
+| `src/games/jump/index.ts` | 弹跳方块 game module: async mount, `category: '3d'`, `theme: 'jump'` |
+| `src/games/jump/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/jump/logic.ts` | 弹跳方块 charge-to-jump, landing, platform generation and scoring rules as pure functions |
+| `src/games/jump/Jump.ts` | 弹跳方块 controller: hold-to-charge, parabolic jump, camera follow, platform pool, bloom |
+| `src/games/jump/style.less` | 弹跳方块 styles (imported by the module, warm-yellow theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -180,6 +185,7 @@ export class Game {
 - **A game that needs continuous input must ship a touch equivalent on day one.** Keyboard-only input makes a game unplayable on a phone, which is half this project's audience. 小行星's `.as-key` row uses `pointerdown`/`pointerup` + `setPointerCapture` for hold-to-turn, `touch-action: none` so holding doesn't scroll the page, `min-height: 46px` for the 44 px touch target, and an explicit `.is-down` class because `:active` does not persist once the pointer is captured. 霓虹贪吃蛇 adds a 4-key d-pad plus swipe-on-canvas.
 - **Rebuilding geometry every frame means disposing the old one.** 霓虹贪吃蛇 regenerates the snake's `TubeGeometry` on every step (~0.1–0.22 s); the previous geometry must be `dispose()`d or GPU memory climbs for the whole session. Same rule in `destroy()`: traverse the scene and dispose geometries/materials before `renderer.dispose()` + `forceContextLoss()`.
 - **Snake turning needs a pending-direction buffer.** Validating a turn against the *current* direction has a classic bug: while moving right, pressing up then left **in the same tick** passes the check (left is not opposite to up) and the snake instantly reverses into its own neck. Validate against `pendingDir || dir` and commit the pending turn once per step.
+- **Hold-to-charge and release-to-jump need one state machine.** 弹跳方块 binds both the A button and the canvas; `setCharging()` is the single entry point, ignores launch while a jump is active, and resets power on launch. Otherwise a pointerup from one surface can launch a second jump from the other.
 - **"Step into the current tail cell" is the classic snake edge case.** It is legal because the tail vacates — unless that same step eats food, in which case the tail stays and the move is a self-collision. `blocking = ate ? body : body.slice(0, -1)` handles both in one expression.
 
 ## Toolchain
@@ -206,6 +212,7 @@ export class Game {
 - `test/games-gomoku.test.ts` — unit tests for the 五子棋 rules (five-in-a-row in all four directions, blocked runs don't win) and the AI (takes the win, blocks an open four, plays 天元 on an empty board, never mutates the input board)
 - `test/games-asteroids.test.ts` — unit tests for the 小行星 rules (wrap-around, circle collision, thrust/drag/speed cap, three-tier asteroid splitting, wave spawning)
 - `test/games-neon-snake.test.ts` — unit tests for the 霓虹贪吃蛇 rules (direction deltas, wall/self collision, moving into the vacating tail is legal but not when eating, speed ramp with a floor)
+- `test/games-jump.test.ts` — unit tests for the 弹跳方块 rules (charge mapping, landing thresholds, reachable platform gaps, perfect/combo scoring)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

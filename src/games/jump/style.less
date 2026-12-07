@@ -1,0 +1,57 @@
+body.theme-jump {
+  --gs-accent: #ffd93d;
+  --gs-accent-dark: #c79a12;
+  --gs-accent-soft: rgba(255, 217, 61, 0.5);
+  --cn-screen-glow: #ffd93d;
+}
+
+.jump-power {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 8px;
+  color: var(--cn-screen-glow, #ffd93d);
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.jump-power-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.jump-power-fill {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #c79a12, #fff3a8);
+  box-shadow: 0 0 8px rgba(255, 217, 61, 0.65);
+  transition: width 0.06s linear;
+}
+
+.jump-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 22px;
+  text-align: center;
+}
+
+.jump-over-title {
+  color: #ffd93d;
+  font-size: 26px;
+  letter-spacing: 4px;
+  text-shadow: 0 0 16px rgba(255, 217, 61, 0.65);
+}
+
+.jump-over-score {
+  color: #fff3a8;
+  font-size: 15px;
+  letter-spacing: 2px;
+}

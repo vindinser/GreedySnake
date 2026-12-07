@@ -25,7 +25,8 @@ const EXPECTED_GAMES = [
   { id: 'conway', name: '生命游戏', category: 'puzzle', accent: '#b07cff' },
   { id: 'gomoku', name: '五子棋', category: 'board', accent: '#e8b23a' },
   { id: 'asteroids', name: '小行星', category: '3d', accent: '#35e0d0' },
-  { id: 'neon-snake', name: '霓虹贪吃蛇', category: '3d', accent: '#b6ff3d' }
+  { id: 'neon-snake', name: '霓虹贪吃蛇', category: '3d', accent: '#b6ff3d' },
+  { id: 'jump', name: '弹跳方块', category: '3d', accent: '#ffd93d' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -870,7 +871,42 @@ try {
 
   await leave3dGame({ name: '霓虹贪吃蛇', theme: 'neon', evaluate, check, sleep })
 
-  // ========== 19. 移动端不横向溢出 ==========
+  // ========== 19. 弹跳方块（3D） ==========
+  await check3dScene({
+    id: 'jump', name: '弹跳方块', theme: 'jump',
+    evaluate, check, sleep, minColors: 15
+  })
+  const jumpShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('弹跳方块默认使用大屏掌机外壳', jumpShell === 'hybrid', String(jumpShell))
+  const jumpKey = await evaluate(`(() => {
+    const b = document.querySelector('.cn-key[data-hold="jump"]')
+    if (!b) return { exists: false }
+    const r = b.getBoundingClientRect()
+    return { exists: true, x: Math.round(r.left), h: Math.round(r.height), vw: window.innerWidth }
+  })()`)
+  check('右侧有蓄力跳跃键', jumpKey.exists && jumpKey.x > jumpKey.vw / 2, JSON.stringify(jumpKey))
+  check('蓄力键够大（≥44px 高）', jumpKey.h >= 44, String(jumpKey.h))
+
+  const jumpPower = () => evaluate(`parseFloat(document.querySelector('.jump-power-fill')?.style.width || '0')`)
+  const powerBefore = await jumpPower()
+  await evaluate(`document.querySelector('.cn-key[data-hold="jump"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 5}))`)
+  await sleep(600)
+  const powerDuring = await jumpPower()
+  check('按住蓄力增加能量', powerDuring > powerBefore, `${powerBefore} -> ${powerDuring}`)
+  const jumpDown = await evaluate(`document.querySelector('.cn-key[data-hold="jump"]').classList.contains('is-down')`)
+  check('蓄力键进入按下态', jumpDown === true)
+  await evaluate(`document.querySelector('.cn-key[data-hold="jump"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 5}))`)
+  await sleep(1000)
+  const jumpUp = await evaluate(`!document.querySelector('.cn-key[data-hold="jump"]').classList.contains('is-down')`)
+  check('松开后解除按下态', jumpUp === true)
+  const jumpScore = await evaluate(`document.querySelector('#hudSlot .gs-hud-value')?.textContent || ''`)
+  check('弹跳方块分数信息条已渲染', /^\d+$/.test(jumpScore), `score=${jumpScore}`)
+  const jumpAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('跳跃后场景仍在运行', jumpAlive === true)
+  await shot('13-jump.png')
+  await leave3dGame({ name: '弹跳方块', theme: 'jump', evaluate, check, sleep })
+
+  // ========== 20. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -878,7 +914,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -897,7 +933,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)
@@ -914,7 +950,7 @@ try {
       return { pad: rect('.cn-pad'), screen: rect('.cn-stage'), actions: rect('.cn-actions') }
     })()`)
     check(`${gameName}横屏屏宽 ≥ 500px`, layout.screen.width >= 500, JSON.stringify(layout.screen))
-    check(`${gameName}横屏按键分居屏幕两侧`, layout.pad.right <= layout.screen.left && (!layout.actions || layout.actions.left >= layout.screen.right), JSON.stringify(layout))
+    check(`${gameName}横屏按键分居屏幕两侧`, (!layout.pad || layout.pad.right <= layout.screen.left) && (!layout.actions || layout.actions.left >= layout.screen.right), JSON.stringify(layout))
     await shot(`landscape-${gameId}.png`)
     await evaluate(`document.getElementById('backBtn').click()`)
     await sleep(400)
