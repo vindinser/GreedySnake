@@ -10,6 +10,7 @@ import gomoku from './gomoku'
 import asteroids from './asteroids'
 import neonSnake from './neon-snake'
 import jump from './jump'
+import rubik from './rubik'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -23,7 +24,8 @@ const games: GameModule[] = [
   gomoku,
   asteroids,
   neonSnake,
-  jump
+  jump,
+  rubik
 ]
 
 export default games

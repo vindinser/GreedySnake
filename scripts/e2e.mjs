@@ -26,7 +26,8 @@ const EXPECTED_GAMES = [
   { id: 'gomoku', name: '五子棋', category: 'board', accent: '#e8b23a' },
   { id: 'asteroids', name: '小行星', category: '3d', accent: '#35e0d0' },
   { id: 'neon-snake', name: '霓虹贪吃蛇', category: '3d', accent: '#b6ff3d' },
-  { id: 'jump', name: '弹跳方块', category: '3d', accent: '#ffd93d' }
+  { id: 'jump', name: '弹跳方块', category: '3d', accent: '#ffd93d' },
+  { id: 'rubik', name: '立体魔方', category: '3d', accent: '#00d4ff' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -906,7 +907,60 @@ try {
   await shot('13-jump.png')
   await leave3dGame({ name: '弹跳方块', theme: 'jump', evaluate, check, sleep })
 
-  // ========== 20. 移动端不横向溢出 ==========
+  // ========== 20. 立体魔方（3D） ==========
+  await check3dScene({
+    id: 'rubik', name: '立体魔方', theme: 'rubik',
+    evaluate, check, sleep, minColors: 15
+  })
+  const rubikShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('立体魔方默认使用大屏掌机外壳', rubikShell === 'hybrid', String(rubikShell))
+  const rubikKeys = await evaluate(`(() => {
+    const cw = document.querySelector('.cn-key[data-hold="cw"]')
+    const ccw = document.querySelector('.cn-key[data-hold="ccw"]')
+    if (!cw || !ccw) return { exists: false }
+    const a = cw.getBoundingClientRect()
+    const b = ccw.getBoundingClientRect()
+    return {
+      exists: true,
+      cwX: Math.round(a.left), ccwX: Math.round(b.left),
+      cwH: Math.round(a.height), ccwH: Math.round(b.height),
+      vw: window.innerWidth
+    }
+  })()`)
+  check('右侧有顺/逆时针转层键', rubikKeys.exists && rubikKeys.cwX > rubikKeys.vw / 2 && rubikKeys.ccwX > rubikKeys.vw / 2, JSON.stringify(rubikKeys))
+  check('转层键够大（≥44px 高）', rubikKeys.cwH >= 44 && rubikKeys.ccwH >= 44, JSON.stringify(rubikKeys))
+
+  const rubikMoves = () => evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(1) .gs-hud-value')?.textContent || ''`)
+  const rubikTime = () => evaluate(`parseFloat(document.querySelector('#hudSlot .gs-hud-cell:nth-child(3) .gs-hud-value')?.textContent || '0')`)
+  check('开局已打乱，步数为 0', await rubikMoves() === '0', await rubikMoves())
+  const rubikTimeBefore = await rubikTime()
+  await sleep(700)
+  const rubikTimeAfter = await rubikTime()
+  check('计时器在走', rubikTimeAfter > rubikTimeBefore, `${rubikTimeBefore} -> ${rubikTimeAfter}`)
+
+  await evaluate(`(() => {
+    const c = document.querySelector('#gameContent canvas')
+    const r = c.getBoundingClientRect()
+    const x = r.left + r.width / 2
+    const y = r.top + r.height / 2
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 6, clientX: x, clientY: y }))
+    c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 6, clientX: x, clientY: y }))
+  })()`)
+  await sleep(400)
+  check('点贴纸选面并转层（步数 +1）', await rubikMoves() === '1', await rubikMoves())
+  await evaluate(`document.querySelector('.cn-key[data-action="select"]').click()`)
+  await sleep(300)
+
+  await evaluate(`document.querySelector('.cn-key[data-hold="cw"]').click()`)
+  await sleep(400)
+  check('A 键顺时针转层（步数 +1）', await rubikMoves() === '1', await rubikMoves())
+  await evaluate(`document.querySelector('.cn-key[data-action="select"]').click()`)
+  await sleep(300)
+  check('SELECT 重新打乱（步数归零）', await rubikMoves() === '0', await rubikMoves())
+  await shot('14-rubik.png')
+  await leave3dGame({ name: '立体魔方', theme: 'rubik', evaluate, check, sleep })
+
+  // ========== 21. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -914,7 +968,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -933,7 +987,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)
