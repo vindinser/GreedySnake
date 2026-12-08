@@ -28,7 +28,8 @@ const EXPECTED_GAMES = [
   { id: 'neon-snake', name: '霓虹贪吃蛇', category: '3d', accent: '#b6ff3d' },
   { id: 'jump', name: '弹跳方块', category: '3d', accent: '#ffd93d' },
   { id: 'rubik', name: '立体魔方', category: '3d', accent: '#00d4ff' },
-  { id: 'tetris3d', name: '3D 俄罗斯方块', category: '3d', accent: '#6a7bff' }
+  { id: 'tetris3d', name: '3D 俄罗斯方块', category: '3d', accent: '#6a7bff' },
+  { id: 'bowling3d', name: '3D 保龄球', category: '3d', accent: '#ff5a2a' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -1001,7 +1002,52 @@ try {
   await shot('15-tetris3d.png')
   await leave3dGame({ name: '3D 俄罗斯方块', theme: 'tetris3d', evaluate, check, sleep })
 
-  // ========== 22. 移动端不横向溢出 ==========
+  // ========== 22. 3D 保龄球 ==========
+  await check3dScene({
+    id: 'bowling3d', name: '3D 保龄球', theme: 'bowling3d',
+    evaluate, check, sleep, minColors: 15
+  })
+  const bowlingShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('3D 保龄球默认使用大屏掌机外壳', bowlingShell === 'hybrid', String(bowlingShell))
+  const bowlingPad = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { dir: b.dataset.dir || '', h: Math.round(r.height) }
+  })`)
+  check('有左右瞄准键', bowlingPad.length === 2, JSON.stringify(bowlingPad))
+  check('瞄准键够大（≥44px 高）', bowlingPad.every(k => k.h >= 44), JSON.stringify(bowlingPad))
+  const bowlingActions = await evaluate(`(() => {
+    const charge = document.querySelector('.cn-key[data-hold="charge"]')
+    const throwKey = document.querySelector('.cn-key[data-hold="throw"]')
+    if (!charge || !throwKey) return { exists: false }
+    const a = charge.getBoundingClientRect()
+    const b = throwKey.getBoundingClientRect()
+    return { exists: true, chargeX: Math.round(a.left), throwX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有蓄力与出手键', bowlingActions.exists && bowlingActions.chargeX > bowlingActions.vw / 2 && bowlingActions.throwX > bowlingActions.vw / 2, JSON.stringify(bowlingActions))
+
+  const bowlingStatus = () => evaluate(`document.querySelector('.bowling-status')?.textContent || ''`)
+  const bowlingPower = () => evaluate(`parseFloat(document.querySelector('.bowling-power-fill')?.style.width || '0')`)
+  const bowlingScore = () => evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(1) .gs-hud-value')?.textContent || ''`)
+  const statusBefore = await bowlingStatus()
+  await evaluate(`document.querySelector('.cn-key[data-dir="right"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 9}))`)
+  await evaluate(`document.querySelector('.cn-key[data-dir="right"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 9}))`)
+  check('瞄准键改变瞄准值', (await bowlingStatus()) !== statusBefore, `${statusBefore} -> ${await bowlingStatus()}`)
+
+  await evaluate(`document.querySelector('.cn-key[data-hold="charge"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 10}))`)
+  await sleep(500)
+  const bowlingPowerDuring = await bowlingPower()
+  check('按住蓄力增加力量', bowlingPowerDuring > 0, String(bowlingPowerDuring))
+  await evaluate(`document.querySelector('.cn-key[data-hold="charge"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 10}))`)
+  await sleep(3500)
+  check('蓄力出手后比赛仍在运行', /^\d+$/.test(await bowlingScore()), await bowlingScore())
+  await evaluate(`document.querySelector('.cn-key[data-hold="throw"]').click()`)
+  await sleep(3500)
+  const bowlingAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('B 键快速出手后场景仍在运行', bowlingAlive === true)
+  await shot('16-bowling3d.png')
+  await leave3dGame({ name: '3D 保龄球', theme: 'bowling3d', evaluate, check, sleep })
+
+  // ========== 23. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -1009,7 +1055,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -1028,7 +1074,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)

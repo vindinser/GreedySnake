@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -115,6 +115,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/tetris3d/logic.ts` | 3D 俄罗斯方块 10×20 board, 7 shapes × 4 rotations, line clear and scoring as pure functions |
 | `src/games/tetris3d/Tetris3D.ts` | 3D 俄罗斯方块 controller: two InstancedMeshes, view rotation, soft/hard drop |
 | `src/games/tetris3d/style.less` | 3D 俄罗斯方块 styles (imported by the module, indigo theme) |
+| `src/games/bowling3d/index.ts` | 3D 保龄球 game module: async mount, `category: '3d'`, `theme: 'bowling3d'` |
+| `src/games/bowling3d/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/bowling3d/logic.ts` | 3D 保龄球 pin layout, ball curve, chain knockdown and ten-frame scoring as pure functions |
+| `src/games/bowling3d/Bowling3D.ts` | 3D 保龄球 controller: lane, pins, aim/spin, charge throw, camera follow, pin fall |
+| `src/games/bowling3d/style.less` | 3D 保龄球 styles (imported by the module, orange-red theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -198,6 +203,7 @@ export class Game {
 - **Hold-to-charge and release-to-jump need one state machine.** 弹跳方块 binds both the A button and the canvas; `setCharging()` is the single entry point, ignores launch while a jump is active, and resets power on launch. Otherwise a pointerup from one surface can launch a second jump from the other.
 - **Rubik cubies use vertex colors, not six materials per cubie.** One shared `MeshStandardMaterial({ vertexColors: true })` plus a per-cubie `BoxGeometry` keeps the cube at 26 draw calls; six materials per cubie would be 156 and blow the 3D budget. Layer turns must `attach()` the nine cubies to a pivot and `attach()` them back afterwards — `add()` drops the world transform — and then round positions back onto the grid before updating `userData.pos`.
 - **3D 俄罗斯方块 uses two `InstancedMesh`es but updates them only on change.** The locked board (200 instances) and the active piece (4) are separate meshes, so draw calls stay at 2. Rewrite matrices/colors in `move` / `rotate` / `lock` / `spawn`, never every frame, and flag `instanceMatrix.needsUpdate` / `instanceColor.needsUpdate`; the render loop only draws.
+- **Bowling scoring must flatten frames before walking them.** Frame-local sums break strike/spare bonuses across frame boundaries; flatten all rolls and advance `index` by 1 for a strike, 2 for a spare/open frame, while the 10th frame simply consumes its up-to-three rolls. Pin knockdown uses a deterministic chain radius instead of physics, so the same throw always yields the same score in tests.
 - **"Step into the current tail cell" is the classic snake edge case.** It is legal because the tail vacates — unless that same step eats food, in which case the tail stays and the move is a self-collision. `blocking = ate ? body : body.slice(0, -1)` handles both in one expression.
 
 ## Toolchain
@@ -227,6 +233,7 @@ export class Game {
 - `test/games-jump.test.ts` — unit tests for the 弹跳方块 rules (charge mapping, landing thresholds, reachable platform gaps, perfect/combo scoring)
 - `test/games-rubik.test.ts` — unit tests for the 立体魔方 rules (4× identity per face, move/inverse cancellation, legality after scramble, scramble determinism and solvability)
 - `test/games-tetris3d.test.ts` — unit tests for the 3D 俄罗斯方块 rules (shape rotations, placement/collision, drop distance, line clear, level and scoring, drop speed floor)
+- `test/games-bowling3d.test.ts` — unit tests for the 3D 保龄球 rules (pin layout, aim/spin curve, direct hits and chain knockdown, strike/spare detection, ten-frame scoring)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

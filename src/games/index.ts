@@ -12,6 +12,7 @@ import neonSnake from './neon-snake'
 import jump from './jump'
 import rubik from './rubik'
 import tetris3d from './tetris3d'
+import bowling3d from './bowling3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -27,7 +28,8 @@ const games: GameModule[] = [
   neonSnake,
   jump,
   rubik,
-  tetris3d
+  tetris3d,
+  bowling3d
 ]
 
 export default games
