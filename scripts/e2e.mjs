@@ -27,7 +27,8 @@ const EXPECTED_GAMES = [
   { id: 'asteroids', name: '小行星', category: '3d', accent: '#35e0d0' },
   { id: 'neon-snake', name: '霓虹贪吃蛇', category: '3d', accent: '#b6ff3d' },
   { id: 'jump', name: '弹跳方块', category: '3d', accent: '#ffd93d' },
-  { id: 'rubik', name: '立体魔方', category: '3d', accent: '#00d4ff' }
+  { id: 'rubik', name: '立体魔方', category: '3d', accent: '#00d4ff' },
+  { id: 'tetris3d', name: '3D 俄罗斯方块', category: '3d', accent: '#6a7bff' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -960,7 +961,47 @@ try {
   await shot('14-rubik.png')
   await leave3dGame({ name: '立体魔方', theme: 'rubik', evaluate, check, sleep })
 
-  // ========== 21. 移动端不横向溢出 ==========
+  // ========== 21. 3D 俄罗斯方块 ==========
+  await check3dScene({
+    id: 'tetris3d', name: '3D 俄罗斯方块', theme: 'tetris3d',
+    evaluate, check, sleep, minColors: 15
+  })
+  const tetrisShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('3D 俄罗斯方块默认使用大屏掌机外壳', tetrisShell === 'hybrid', String(tetrisShell))
+  const tetrisPad = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { dir: b.dataset.dir || '', h: Math.round(r.height) }
+  })`)
+  check('有四个方向键', tetrisPad.length === 4, JSON.stringify(tetrisPad))
+  check('方向键够大（≥44px 高）', tetrisPad.every(k => k.h >= 44), JSON.stringify(tetrisPad))
+  const tetrisActions = await evaluate(`(() => {
+    const hard = document.querySelector('.cn-key[data-hold="hard"]')
+    const view = document.querySelector('.cn-key[data-hold="view"]')
+    if (!hard || !view) return { exists: false }
+    const a = hard.getBoundingClientRect()
+    const b = view.getBoundingClientRect()
+    return { exists: true, hardX: Math.round(a.left), viewX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有硬降与视角键', tetrisActions.exists && tetrisActions.hardX > tetrisActions.vw / 2 && tetrisActions.viewX > tetrisActions.vw / 2, JSON.stringify(tetrisActions))
+
+  const tetrisScore = () => evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(1) .gs-hud-value')?.textContent || ''`)
+  check('分数信息条已渲染', /^\d+$/.test(await tetrisScore()), await tetrisScore())
+  await evaluate(`document.querySelector('.cn-key[data-hold="hard"]').click()`)
+  await sleep(400)
+  check('硬降后新方块继续下落', /^\d+$/.test(await tetrisScore()), await tetrisScore())
+  await evaluate(`document.querySelector('.cn-key[data-hold="view"]').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('.cn-key[data-dir="left"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 7}))`)
+  await evaluate(`document.querySelector('.cn-key[data-dir="left"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 7}))`)
+  await evaluate(`document.querySelector('.cn-key[data-dir="up"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 8}))`)
+  await evaluate(`document.querySelector('.cn-key[data-dir="up"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 8}))`)
+  await sleep(300)
+  const tetrisAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('移动/旋转/切视角后场景仍在运行', tetrisAlive === true)
+  await shot('15-tetris3d.png')
+  await leave3dGame({ name: '3D 俄罗斯方块', theme: 'tetris3d', evaluate, check, sleep })
+
+  // ========== 22. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -968,7 +1009,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -987,7 +1028,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)

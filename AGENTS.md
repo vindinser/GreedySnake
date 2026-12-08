@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -110,6 +110,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/rubik/logic.ts` | 立体魔方 54-sticker state, 12 generated move permutations, scramble and solved check as pure functions |
 | `src/games/rubik/Rubik.ts` | 立体魔方 controller: 26 vertex-coloured cubies, layer pivot animation, Raycaster face picking, move/timer records |
 | `src/games/rubik/style.less` | 立体魔方 styles (imported by the module, electric-blue theme) |
+| `src/games/tetris3d/index.ts` | 3D 俄罗斯方块 game module: async mount, `category: '3d'`, `theme: 'tetris3d'` |
+| `src/games/tetris3d/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/tetris3d/logic.ts` | 3D 俄罗斯方块 10×20 board, 7 shapes × 4 rotations, line clear and scoring as pure functions |
+| `src/games/tetris3d/Tetris3D.ts` | 3D 俄罗斯方块 controller: two InstancedMeshes, view rotation, soft/hard drop |
+| `src/games/tetris3d/style.less` | 3D 俄罗斯方块 styles (imported by the module, indigo theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -192,6 +197,7 @@ export class Game {
 - **Snake turning needs a pending-direction buffer.** Validating a turn against the *current* direction has a classic bug: while moving right, pressing up then left **in the same tick** passes the check (left is not opposite to up) and the snake instantly reverses into its own neck. Validate against `pendingDir || dir` and commit the pending turn once per step.
 - **Hold-to-charge and release-to-jump need one state machine.** 弹跳方块 binds both the A button and the canvas; `setCharging()` is the single entry point, ignores launch while a jump is active, and resets power on launch. Otherwise a pointerup from one surface can launch a second jump from the other.
 - **Rubik cubies use vertex colors, not six materials per cubie.** One shared `MeshStandardMaterial({ vertexColors: true })` plus a per-cubie `BoxGeometry` keeps the cube at 26 draw calls; six materials per cubie would be 156 and blow the 3D budget. Layer turns must `attach()` the nine cubies to a pivot and `attach()` them back afterwards — `add()` drops the world transform — and then round positions back onto the grid before updating `userData.pos`.
+- **3D 俄罗斯方块 uses two `InstancedMesh`es but updates them only on change.** The locked board (200 instances) and the active piece (4) are separate meshes, so draw calls stay at 2. Rewrite matrices/colors in `move` / `rotate` / `lock` / `spawn`, never every frame, and flag `instanceMatrix.needsUpdate` / `instanceColor.needsUpdate`; the render loop only draws.
 - **"Step into the current tail cell" is the classic snake edge case.** It is legal because the tail vacates — unless that same step eats food, in which case the tail stays and the move is a self-collision. `blocking = ate ? body : body.slice(0, -1)` handles both in one expression.
 
 ## Toolchain
@@ -220,6 +226,7 @@ export class Game {
 - `test/games-neon-snake.test.ts` — unit tests for the 霓虹贪吃蛇 rules (direction deltas, wall/self collision, moving into the vacating tail is legal but not when eating, speed ramp with a floor)
 - `test/games-jump.test.ts` — unit tests for the 弹跳方块 rules (charge mapping, landing thresholds, reachable platform gaps, perfect/combo scoring)
 - `test/games-rubik.test.ts` — unit tests for the 立体魔方 rules (4× identity per face, move/inverse cancellation, legality after scramble, scramble determinism and solvability)
+- `test/games-tetris3d.test.ts` — unit tests for the 3D 俄罗斯方块 rules (shape rotations, placement/collision, drop distance, line clear, level and scoring, drop speed floor)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
