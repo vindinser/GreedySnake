@@ -29,7 +29,8 @@ const EXPECTED_GAMES = [
   { id: 'jump', name: '弹跳方块', category: '3d', accent: '#ffd93d' },
   { id: 'rubik', name: '立体魔方', category: '3d', accent: '#00d4ff' },
   { id: 'tetris3d', name: '3D 俄罗斯方块', category: '3d', accent: '#6a7bff' },
-  { id: 'bowling3d', name: '3D 保龄球', category: '3d', accent: '#ff5a2a' }
+  { id: 'bowling3d', name: '3D 保龄球', category: '3d', accent: '#ff5a2a' },
+  { id: 'qubic', name: '立体井字棋', category: '3d', accent: '#e839ff' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -1047,7 +1048,57 @@ try {
   await shot('16-bowling3d.png')
   await leave3dGame({ name: '3D 保龄球', theme: 'bowling3d', evaluate, check, sleep })
 
-  // ========== 23. 移动端不横向溢出 ==========
+  // ========== 23. 立体井字棋 ==========
+  await check3dScene({
+    id: 'qubic', name: '立体井字棋', theme: 'qubic',
+    evaluate, check, sleep, minColors: 15
+  })
+  const qubicShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('立体井字棋默认使用大屏掌机外壳', qubicShell === 'hybrid', String(qubicShell))
+  const qubicPad = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { dir: b.dataset.dir || '', h: Math.round(r.height) }
+  })`)
+  check('有四个方向键（换层/转视角）', qubicPad.length === 4, JSON.stringify(qubicPad))
+  const qubicActions = await evaluate(`(() => {
+    const place = document.querySelector('.cn-key[data-hold="place"]')
+    const undo = document.querySelector('.cn-key[data-hold="undo"]')
+    const select = document.querySelector('.cn-key[data-action="select"]')
+    if (!place || !undo || !select) return { exists: false }
+    const a = place.getBoundingClientRect()
+    const b = undo.getBoundingClientRect()
+    return { exists: true, placeX: Math.round(a.left), undoX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有落子/悔棋键，左侧有 SELECT', qubicActions.exists && qubicActions.placeX > qubicActions.vw / 2 && qubicActions.undoX > qubicActions.vw / 2, JSON.stringify(qubicActions))
+
+  const qubicMoves = () => evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(2) .gs-hud-value')?.textContent || ''`)
+  const qubicTurn = () => evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(1) .gs-hud-value')?.textContent || ''`)
+  check('开局 0 步、轮到你', await qubicMoves() === '0' && await qubicTurn() === '你', `${await qubicMoves()},${await qubicTurn()}`)
+
+  await evaluate(`(() => {
+    const c = document.querySelector('#gameContent canvas')
+    const r = c.getBoundingClientRect()
+    const x = r.left + r.width / 2
+    const y = r.top + r.height / 2
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 11, clientX: x, clientY: y }))
+    c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 11, clientX: x, clientY: y }))
+  })()`)
+  await sleep(500)
+  const qubicAfterMove = Number(await qubicMoves())
+  check('点空格落子后 AI 应手（至少 2 步）', qubicAfterMove >= 2, String(qubicAfterMove))
+  const qubicAfterTurn = await qubicTurn()
+  check('AI 应手后回到你的回合', qubicAfterTurn === '你', qubicAfterTurn)
+  await shot('17-qubic.png')
+
+  await evaluate(`document.querySelector('.cn-key[data-hold="undo"]').click()`)
+  await sleep(200)
+  check('悔棋回到 0 步', await qubicMoves() === '0', await qubicMoves())
+  await evaluate(`document.querySelector('.cn-key[data-action="select"]').click()`)
+  await sleep(200)
+  check('SELECT 新局后步数归零', await qubicMoves() === '0', await qubicMoves())
+  await leave3dGame({ name: '立体井字棋', theme: 'qubic', evaluate, check, sleep })
+
+  // ========== 24. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -1055,7 +1106,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -1074,7 +1125,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)
