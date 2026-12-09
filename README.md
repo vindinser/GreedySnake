@@ -1,7 +1,7 @@
 # GreedySnake 游戏合集
 
 基于 TypeScript + Webpack 实现的小游戏合集网页应用，支持电脑键盘和手机触屏操控。
-目前收录 **贪吃蛇**（复古游戏机主题）、 **游龙52式**（情侣扑克牌主题）、 **2048**（数字合成益智）、 **扫雷**（钢蓝经典推理）、 **翻牌配对**（墨绿绒面记忆）、 **打砖块**（深蓝霓虹街机）、 **生命游戏**（紫罗兰生物荧光）、 **五子棋**（暖木色对弈）、 **小行星**（3D 深空青）与 **霓虹贪吃蛇**（3D 霓虹柠檬），游戏注册表已预留扩展位，后续可继续添加其他小游戏。
+目前收录 **贪吃蛇**（复古游戏机主题）、**游龙52式**（情侣扑克牌主题）、**2048**（数字合成益智）、**扫雷**（钢蓝经典推理）、**翻牌配对**（墨绿绒面记忆）、**打砖块**（深蓝霓虹街机）、**生命游戏**（紫罗兰生物荧光）、**五子棋**（暖木色对弈），以及 **8 款 3D 游戏**：**小行星**（深空青）、**霓虹贪吃蛇**（霓虹柠檬）、**弹跳方块**（暖黄蓄力）、**立体魔方**（电光蓝）、**3D 俄罗斯方块**（靛蓝）、**3D 保龄球**（橙红）、**立体井字棋**（品红）、**3D 堆堆塔**（琥珀）。所有 3D 游戏共用同一套大屏掌机外壳与同一份 three.js，游戏注册表已预留扩展位，后续可继续添加其他小游戏。
 
 ## [在线体验](http://greedysnake.zsawxotof.site/)
 
@@ -42,11 +42,11 @@ npm run build:prod   # 生产构建（压缩 + 文件名哈希）
 | **主页** `#homeView` | 游戏选择页：顶部分类筛选芯片，下方是两列卡片墙，点卡片进入对应游戏 |
 | **游戏视图** `#gameView` | 顶部为标题条（含 `◀ MENU` 返回主页按钮），下方为游戏内容 |
 
-**主页卡片墙**：宽屏两列、窄屏自动收成一列。每张卡片用所属游戏的强调色做顶部色条与悬停辉光，卡片本身是一个 `GameModule` 的字面投影 —— 图标、名称、英文标题、简介全部来自注册表。分类芯片同样由注册表推导，只列出实际存在的分类，将来加了 3D 游戏「3D」芯片会自动出现。
+**主页卡片墙**：宽屏两列、窄屏自动收成一列。每张卡片用所属游戏的强调色做顶部色条与悬停辉光，卡片本身是一个 `GameModule` 的字面投影 —— 图标、名称、英文标题、简介全部来自注册表。分类芯片同样由注册表推导，只列出实际存在的分类；目前共 16 款游戏，**3D 分类已有 8 款**。
 
 - **图标微动效**：贪吃蛇会游动、扑克牌会翻面、地雷旗会招展、打砖块的小球会弹跳……全部纯 CSS `@keyframes` 实现，没有把动画库带进主包
-- **最高成绩**：卡片右上角显示该游戏的最佳记录（扫雷是最快用时、翻牌配对是最少步数、游龙52式显示比分），没有记录则不显示
-- **底部统计**：`共 8 款游戏 · 已创下 N 项纪录`，每次回到主页都会重读，刚破的纪录立刻可见
+- **最高成绩**：卡片右上角显示该游戏的最佳记录（扫雷是最快用时、翻牌配对是最少步数、游龙52式显示比分、立体魔方是最少步数、3D 堆堆塔是最高层数），没有记录则不显示
+- **底部统计**：`共 16 款游戏 · 已创下 N 项纪录`，数字由注册表与存档实时计算，每次回到主页都会重读，刚破的纪录立刻可见
 
 地址栏采用哈希路由：`#/home` 是主页，`#/<游戏id>` 直接进入对应游戏（深链可分享，浏览器后退键可用，未知 id 自动回落到主页）。
 
@@ -64,16 +64,33 @@ npm run build:prod   # 生产构建（压缩 + 文件名哈希）
 | 重启 | Game Over 后点击 **RESTART** | 同左 |
 | 开/关机 | 电源按钮 | 同左 |
 
-## 游戏机功能
+### 3D 游戏操作速查
 
-- **电源键**：开关机，关机后显示待机时钟页面
-- **START 键**：开始游戏 / 暂停 / 继续
-- **SELECT 键**：预留功能键
-- **A 按钮**：加速模式
-- **B 按钮**：恢复正常速度
-- **LED 指示灯**：开机时常亮并呼吸闪烁
+| 游戏 | 电脑 | 手机 / 掌机 |
+|------|------|-------------|
+| 小行星 | `←` `→` 转向、`↑` 推进、空格开火 | ◀ ▶ 转向、▲ 推进、A 开火 |
+| 霓虹贪吃蛇 | 方向键 / WASD 转向，Shift / 空格加速 | 十字键转向，A 加速 |
+| 弹跳方块 | 空格蓄力，松开起跳 | A 按住蓄力、松开跳跃；点画面同样可蓄力 |
+| 立体魔方 | `U` `D` `L` `R` `F` `B` 转层（Shift 反向） | 点贴纸选面，A 顺时针、B 逆时针，SELECT 打乱 |
+| 3D 俄罗斯方块 | `←` `→` 移动、`↑` 旋转、`↓` 软降、空格硬降、`V` 视角 | 十字键操作，A 硬降，B 视角 |
+| 3D 保龄球 | `←` `→` 瞄准；蓄力时 `←` `→` 加侧旋；空格蓄力，松开出手；`B` 出手 | ◀ ▶ 瞄准/侧旋，A 蓄力，B 出手 |
+| 立体井字棋 | 方向键 `↑` `↓` 换层、`←` `→` 转视角；`U` 悔棋、`N` 新局 | 点空格落子，十字键换层/转视角，A 落子，B 悔棋，SELECT 新局 |
+| 3D 堆堆塔 | 空格落块，`V` 换视角 | A 落块，B 换视角；点画面也可落块 |
 
-## 游戏规则
+所有 3D 游戏右上角都有 **「外观」** 按钮：可切换 **复古竖机 / 大屏掌机 / 横式掌机**，以及机身配色（经典灰、午夜蓝、米白、霓虹、跟随游戏、自定义颜色）。选择会按游戏记住，切换外壳不会重开当前这一局。
+
+## 掌机外壳
+
+所有游戏共用 `src/ui/console.ts` + `src/style/console.less` 的同一套外壳，只是布局皮肤不同：
+
+- **复古竖机**：贪吃蛇默认外观，屏幕 304×304，保留电源键、START / SELECT、A / B、喇叭格栅与 LED
+- **大屏掌机**：所有 3D 游戏默认，屏幕吃掉大部分高度（≥55dvh），控制条固定在底部拇指区
+- **横式掌机**：横屏时自动把方向键 / 动作键分居屏幕两侧，屏幕宽度 ≥500px
+- **外观切换**：每个 3D 游戏右上角「外观」按钮，外壳与机身配色可独立更换并持久化；贪吃蛇默认仍是复古竖机 + 经典灰机身
+- **DOM 舞台适配**：贪吃蛇的 304×304 逻辑舞台用 `createDomStage()` 等比缩放，逻辑坐标与碰撞判定不变；canvas 游戏用 `createStage()` 的 `ResizeObserver` 重算画布，切外壳不会重开当前一局
+- **贪吃蛇专属**：电源键开关机（关机显示待机时钟）、START 开始/暂停、A 加速、B 减速、LED 呼吸、SELECT 预留
+
+## 贪吃蛇规则
 
 - 蛇每吃到一个食物得 1 分，蛇身增长一节
 - 每 10 分升一级，最高等级 10 级
@@ -87,7 +104,9 @@ npm run build:prod   # 生产构建（压缩 + 文件名哈希）
 - **构建**：Webpack 5 + Babel + ts-loader
 - **样式**：Less + PostCSS
 - **测试**：Vitest + jsdom（单元测试 + 全注册表挂载/销毁冒烟测试）
-- **3D**：three.js（小行星与霓虹贪吃蛇使用，按需动态加载，两个游戏共用同一个 765 KiB 的 chunk，不进主包）
+- **3D**：three.js（8 款 3D 游戏使用，按需动态加载，共用同一个 767 KiB 的 chunk，不进主包）
+- **3D 公共层**：`src/games/three-kit.ts`（three 与后处理的唯一静态入口）、`src/games/3d-stage.ts`（渲染器 / 相机 / 后处理 / resize / GPU 释放）、`src/games/3d-mount.ts`（加载占位 / 取消保护 / 失败重试）
+- **掌机外壳**：`src/ui/console.ts` + `src/style/console.less`，一套 DOM、多套皮肤，游戏只声明按键与主题色
 - **兼容性**：现代浏览器（Chrome 108+）。Webpack 运行时虽降级为 ES5，但业务代码按现代浏览器转译，**不再支持 IE 10**。3D 游戏需要 WebGL 2.0
 - **代码分割**：动态 `import()` 会被切成独立 chunk，第三方库按需下载，不进首屏主包
 
@@ -103,8 +122,11 @@ npm run build:prod   # 生产构建（压缩 + 文件名哈希）
 | `src/core/storage.ts` | `localStorage` 封装（`gs:` 前缀，异常兜底），用于最高分等存档 |
 | `src/core/dispose.ts` | 逆序、幂等的清理动作收拢器 |
 | `src/ui/` | 共享按钮 / 面板 / 覆盖层 / 信息条 / 载入占位组件 |
+| `src/ui/console.ts` | 掌机外壳：按键声明、外壳/机身切换、外观选择层、`createConsole()` |
+| `src/games/3d-stage.ts` | 3D 舞台：渲染器、相机、后处理、`ResizeObserver`、GPU 释放 |
+| `src/games/3d-mount.ts` | 3D 异步挂载：加载占位、取消保护、失败重试 |
 
-主题采用 CSS 变量 token（`--gs-accent` 等）。每款游戏声明 `theme` 字段，由外壳统一加挂 `body.theme-*` 并在退出时移除 —— 游戏本身不再操作 `document.body`。
+主题采用 CSS 变量 token（`--gs-accent` 等）。每款游戏声明 `theme` 字段，由外壳统一加挂 `body.theme-*` 并在退出时移除 —— 游戏本身不再操作 `document.body`。掌机外壳另有 `--cn-*` 变量（机身渐变、键帽、屏幕辉光），由机身主题与游戏主题分别写入。
 
 ## 项目结构
 
@@ -119,6 +141,8 @@ src/
 │   ├── storage.ts      #   localStorage 封装
 │   └── dispose.ts      #   清理动作收拢器
 ├── ui/                 # 共享 UI 组件（按钮 / 面板 / 覆盖层 / 信息条 / 载入）
+│   ├── index.ts        # 统一导出
+│   └── console.ts      # 掌机外壳（按键声明、外壳/机身切换、外观选择层）
 ├── moduls/             # 游戏模块（注意：目录名拼写如此）
 │   ├── App.ts          # 应用外壳（主页渲染、哈希路由、主题托管、游戏挂载/销毁）
 │   ├── GameControl.ts  # 贪吃蛇控制器（状态机、游戏循环、输入处理）
@@ -175,14 +199,46 @@ src/
 │   │   ├── logic.ts    # 飞船运动 / 碰撞 / 陨石分裂纯逻辑（可单测）
 │   │   ├── Asteroids.ts # 场景搭建、渲染、粒子、屏幕震动与存档
 │   │   └── style.less  # 深空青主题与画面样式
-│   ├── neon-snake/     # 霓虹 3D 贪吃蛇模块（柠檬绿主题，与小行星共用 three）
+│   ├── neon-snake/     # 霓虹 3D 贪吃蛇模块（柠檬绿主题，所有 3D 游戏共用 three）
 │   │   ├── index.ts    # 挂载逻辑与图标（异步加载 + 载入占位）
 │   │   ├── runtime.ts  # 唯一的 import() 边界
 │   │   ├── template.ts # 画面 HTML 模板
 │   │   ├── logic.ts    # 走一步 / 撞墙撞自己 / 食物与速度纯逻辑（可单测）
 │   │   ├── NeonSnake.ts # 管状蛇身、辉光、触屏方向键与存档
 │   │   └── style.less  # 柠檬绿主题与画面样式
-│   ├── three-kit.ts    # three 与后处理模块的唯一静态入口（两个 3D 游戏共用）
+│   ├── jump/           # 弹跳方块（3D，暖黄主题）
+│   │   ├── index.ts / runtime.ts / template.ts
+│   │   ├── logic.ts    # 蓄力 / 落点 / 平台间距 / 计分纯逻辑
+│   │   ├── Jump.ts     # 抛物线跳跃、相机跟随、平台池
+│   │   └── style.less
+│   ├── rubik/          # 立体魔方（3D，电光蓝主题）
+│   │   ├── index.ts / runtime.ts / template.ts
+│   │   ├── logic.ts    # 54 贴纸状态、12 个转动置换、打乱与复原判定
+│   │   ├── Rubik.ts    # 26 个 cubie、转层动画、Raycaster 点选
+│   │   └── style.less
+│   ├── tetris3d/       # 3D 俄罗斯方块（靛蓝主题）
+│   │   ├── index.ts / runtime.ts / template.ts
+│   │   ├── logic.ts    # 10×20 棋盘、7 种方块旋转、消行与计分
+│   │   ├── Tetris3D.ts # 两个 InstancedMesh、软降/硬降、视角切换
+│   │   └── style.less
+│   ├── bowling3d/      # 3D 保龄球（橙红主题）
+│   │   ├── index.ts / runtime.ts / template.ts
+│   │   ├── logic.ts    # 瓶位、球路、连锁倒瓶与十局计分
+│   │   ├── Bowling3D.ts # 球道、瞄准/侧旋、蓄力出手、相机跟随
+│   │   └── style.less
+│   ├── qubic/          # 立体井字棋（3D，品红主题）
+│   │   ├── index.ts / runtime.ts / template.ts
+│   │   ├── logic.ts    # 4×4×4 棋盘、76 条获胜线、alpha-beta AI
+│   │   ├── Qubic.ts    # 64 格 + 棋子 InstancedMesh、点选落子、悔棋
+│   │   └── style.less
+│   ├── tower3d/        # 3D 堆堆塔（琥珀主题）
+│   │   ├── index.ts / runtime.ts / template.ts
+│   │   ├── logic.ts    # 重叠裁切、完美吸附、摆动与计分
+│   │   ├── Tower3D.ts  # 塔身 InstancedMesh、吊臂/钢缆、相机上升
+│   │   └── style.less
+│   ├── three-kit.ts    # three 与后处理模块的唯一静态入口（所有 3D 游戏共用）
+│   ├── 3d-stage.ts     # 3D 舞台脚手架（渲染器/相机/后处理/resize/GPU 释放）
+│   ├── 3d-mount.ts     # 3D 异步挂载（加载占位/取消保护/失败重试）
 │   └── dragon52/       # 游龙52式游戏模块（自带粉色主题样式）
 │       ├── index.ts    # 挂载逻辑与图标
 │       ├── cards.ts    # 52 张牌的数据与特殊事件
@@ -190,7 +246,8 @@ src/
 │       ├── template.ts # 牌桌 HTML 模板
 │       └── style.less  # 粉色主题样式
 └── style/
-    ├── index.less      # 全局样式（主页、贪吃蛇游戏机、主题 token、响应式）
+    ├── index.less      # 全局样式（主页、主题 token、响应式）
+    ├── console.less    # 掌机外壳与外观选择层
     └── ui.less         # 共享 UI 组件样式
 
 test/                  # Vitest 测试
@@ -205,9 +262,18 @@ test/                  # Vitest 测试
 ├── games-gomoku.test.ts  # 五子棋胜负判定与 AI 决策单元测试
 ├── games-asteroids.test.ts # 小行星飞船运动、碰撞与陨石分裂单元测试
 ├── games-neon-snake.test.ts # 霓虹贪吃蛇走步、碰撞与速度单元测试
+├── games-jump.test.ts  # 弹跳方块蓄力、落点与平台间距单元测试
+├── games-rubik.test.ts # 立体魔方置换、打乱与复原单元测试
+├── games-tetris3d.test.ts # 3D 俄罗斯方块形状、消行与计分单元测试
+├── games-bowling3d.test.ts # 3D 保龄球瓶位、球路与十局计分单元测试
+├── games-qubic.test.ts # 立体井字棋胜负线、AI 与合法性单元测试
+├── games-tower3d.test.ts # 3D 堆堆塔重叠、裁切与摆动单元测试
+├── games-3d-mount.test.ts # 3D 异步挂载的取消/重试边界测试
 └── smoke.test.ts       # 全注册表挂载/销毁冒烟测试
 scripts/
-└── e2e.mjs             # 无依赖 CDP 脚本：无头浏览器跑真实页面
+├── e2e.mjs             # 无依赖 CDP 脚本：无头浏览器跑真实页面
+└── e2e/
+    └── 3d-game.mjs     # 3D 公共断言（挂载/主题/WebGL/像素/清理）
 ```
 
 ## 新增一款小游戏
@@ -243,26 +309,37 @@ scripts/
 3. 主页卡片、游戏标题条、返回主页逻辑都由 `App` 自动处理，无需改动外壳代码。
 4. 需要独立主题时，声明 `theme: '<名字>'` 即可 —— 外壳会在挂载时加 `body.theme-<名字>`、退出时移除。**游戏自己不要操作 `document.body`。**
 5. 游戏循环、键盘输入、音效、存档一律用 `src/core/`，通用控件用 `src/ui/`，不要重复实现。
+6. 需要按键/掌机外壳时用 `createConsole()`（`src/ui/console.ts`），游戏只声明按键与主题色，不要自己写一套按键样式。
+7. 3D 游戏优先复用 `createStage()`（渲染器/相机/后处理/resize/释放）与 `mountLazy3d()`（加载/取消/重试），three 只从 `src/games/three-kit.ts` 进入。
 
 ### 引入第三方库
 
-第三方库**不能**在 `index.ts` 里静态引入 —— `index.ts` 属于主包，静态引入会让所有访客都下载这个库。正确做法是用动态 `import()` 单独放在 `runtime.ts` 里：
+第三方库**不能**在 `index.ts` 里静态引入 —— `index.ts` 属于主包，静态引入会让所有访客都下载这个库。正确做法是用动态 `import()` 单独放在 `runtime.ts` 里，并且整个合集只保留一个 three 入口：
 
 ```ts
 // src/games/<id>/runtime.ts
 export async function createGame(container: HTMLElement) {
-  const THREE = await import(/* webpackChunkName: "three" */ 'three')
-  return new Game(container, THREE)
+  const kitSource = await import(/* webpackChunkName: "three" */ '../three-kit')
+  const kit: ThreeKit = {
+    THREE: kitSource.THREE,
+    EffectComposer: kitSource.EffectComposer,
+    RenderPass: kitSource.RenderPass,
+    UnrealBloomPass: kitSource.UnrealBloomPass,
+    OutputPass: kitSource.OutputPass,
+    createStage: kitSource.createStage
+  }
+  mountConsole(container)
+  return new Game(container, kit)
 }
 
 // src/games/<id>/Game.ts
-import type * as THREE_NS from 'three'   // 类型导入，编译期擦除，不产生运行时依赖
+import type { ThreeKit } from '../three-kit'
 export class Game {
-  constructor(container: HTMLElement, THREE: typeof THREE_NS) { /* ... */ }
+  constructor(container: HTMLElement, kit: ThreeKit) { /* ... */ }
 }
 ```
 
-`import type` 不产生运行时依赖；`import()` 会被 webpack 切成独立 chunk 落到 `dist/js/`。用 `webpackChunkName` 给 chunk 命名，产物目录才可读。
+`import type` 不产生运行时依赖；`import()` 会被 webpack 切成独立 chunk 落到 `dist/js/`。**不要在别处再 `import('three')`**：`splitChunks` 关闭了默认 vendor 合并，第二个入口会把 767 KiB 的引擎再复制一份。3D 游戏还应复用 `createStage()` 与 `mountLazy3d()`，不要各写一套渲染器/加载逻辑。
 
 ## 收录游戏
 
@@ -361,9 +438,9 @@ Conway 生命游戏，紫罗兰生物荧光主题：
 
 ### 小行星
 
-3D 太空射击，深空青主题 —— 第一款也是目前唯一的 three.js 游戏：
+3D 太空射击，深空青主题 —— 合集里的第一款 3D 游戏：
 
-- **three.js 按需加载**：`three` 与后处理模块合并成一个 765 KiB 的独立 chunk，**主包里一行 three 代码都没有**，只有真正进入小行星才会下载
+- **three.js 按需加载**：`three` 与后处理模块合并成一个 767 KiB 的独立 chunk，**主包里一行 three 代码都没有**，只有真正进入 3D 游戏才会下载；8 款 3D 游戏共用这一份
 - **陨石群用 `InstancedMesh`** 渲染，三档大小（大 → 中 → 小）被击碎后分裂
 - **操作**：键盘 `←` `→` 转向、`↑` 推进、空格射击；**手机端有同样一组触屏按键**（◀ ▶ 转向、▲ 推进、开火），按住持续转向/推进，长按开火连发
 - **飞船惯性**滑行并带阻力，飞出边界从对面回来
@@ -378,11 +455,72 @@ Conway 生命游戏，紫罗兰生物荧光主题：
 - **蛇身是真正的 3D 管状体**：每走一步按 `CatmullRomCurve3` + `TubeGeometry` 沿路径重建，所以转弯处是圆滑的霓虹管而不是方块；旧几何体每次手动 `dispose()`，不释放会持续吃显存
 - **15×15 棋盘**，`GridHelper` 霓虹格线，食物是自转 + 呼吸的品红光点
 - **操作三套**：键盘方向键 / WASD、手机上的四个方向键、在画面上滑动
+- **加速**：按住 Shift / 空格 / 掌机 A 键冲刺，消耗顶部能量条，松开自动恢复；加速时蛇身辉光增强、蛇头放大
 - **规则**：吃到光点 +10 分并变长，每 5 个光点提一档速度（有下限）；撞墙或撞到自己就结束；把棋盘占满则通关
 - **与经典 2D 贪吃蛇一致的边界处理**：不吃食物时尾巴会让位，所以可以走进当前尾巴那一格
 - **辉光**：`EffectComposer` + `UnrealBloomPass` + `OutputPass`
-- **与「小行星」共用同一份 three.js**：两个 3D 游戏都对 `src/games/three-kit.ts` 做一次动态 `import()`，产物里 three 只有一个 chunk
+- **与其余 3D 游戏共用同一份 three.js**：所有 3D 游戏都对 `src/games/three-kit.ts` 做一次动态 `import()`，产物里 three 只有一个 chunk
 - 规则在 `src/games/neon-snake/logic.ts` 里的纯函数中实现，有独立单元测试覆盖；**最高分**存 `gs:neon-snake.best`
+
+### 弹跳方块
+
+3D 蓄力跳跃，暖黄主题：
+
+- **按住 A / 空格 / 画面蓄力，松开起跳**；蓄力越久跳得越远、越高
+- 落在平台中心判定 **perfect**，累积连击并加分；落空或跳出边缘即结束
+- 平台间距随连击提升但始终在可达范围内，不会出现必输间距
+- 相机平滑跟随、落地光环、力量条与 SCORE / BEST / COMBO 信息条
+- 规则在 `src/games/jump/logic.ts` 里的纯函数中实现，有独立单元测试覆盖；**最高分**存 `gs:jump.best`
+
+### 立体魔方
+
+真正的 3D 魔方，电光蓝主题：
+
+- **3×3×3 / 54 贴纸**：12 个基本转动由 3D 坐标模型生成置换表，四次转动回到原状态
+- **点贴纸选面转层**（Raycaster 命中），拖动旋转整体视角；A 顺时针、B 逆时针、SELECT 重新打乱
+- 自动打乱 20 步，**计时 + 步数**双记录；最少步数存 `gs:rubik.best`
+- 26 个 cubie 用 vertex colors + 共享材质，≤30 draw calls；转层用临时 pivot `attach` 回场景
+- 规则在 `src/games/rubik/logic.ts` 里的纯函数中实现，有独立单元测试覆盖
+
+### 3D 俄罗斯方块
+
+立体井中的俄罗斯方块，靛蓝主题：
+
+- **10×20 单层规则 + 自由视角**：B 键在正视 / 左斜 / 右斜之间切换，方便看堆叠高度
+- 7 种方块 × 4 个预计算旋转态；`←` `→` 移动、`↑` 旋转、`↓` 软降、A 硬降
+- **两个 `InstancedMesh`**（锁定 200 格 + 活动 4 格），只在移动/旋转/锁定/生成时更新矩阵与颜色，draw calls 仅 2
+- 消行、等级、分数与下落速度阶梯；**最高分**存 `gs:tetris3d.best`
+- 规则在 `src/games/tetris3d/logic.ts` 里的纯函数中实现，有独立单元测试覆盖
+
+### 3D 保龄球
+
+球道保龄球，橙红主题：
+
+- **10 瓶三角瓶位 + 24 米球道 + 沟槽**，直接命中会连锁撞倒相邻的瓶
+- `←` `→` 瞄准；**按住 A 蓄力，蓄力时 `←` `→` 加侧旋**；松手出手，B 快速出手
+- **标准十局计分**：全中看后两球、补中看后一球、第十局最多三球，满分 300
+- 相机跟随球路、倒瓶动画、力量条与 AIM / SPIN 状态；**最高分**存 `gs:bowling3d.best`
+- 规则在 `src/games/bowling3d/logic.ts` 里的纯函数中实现，有独立单元测试覆盖
+
+### 立体井字棋
+
+4×4×4 立体井字棋，品红主题：
+
+- **76 条获胜线**：三条轴、面对角线、空间对角线，任意方向连成四子即胜
+- **点击空格落子**，拖动旋转视角，`↑` `↓` 切换当前层高亮
+- A 落子、B 悔棋、SELECT 新局；获胜时四连子变金色并画出金线
+- **AI 带 alpha-beta 剪枝 + 候选裁剪**；一步胜负在全部空格上检查，不会被裁剪漏掉
+- 最高连胜存 `gs:qubic.best`；规则与 AI 在 `src/games/qubic/logic.ts` 中，有独立单元测试覆盖
+
+### 3D 堆堆塔
+
+落块堆塔，琥珀主题：
+
+- 方块在吊臂上来回摆动，**按 A / 点画面落块**
+- 偏心落块按**区间交集**裁切，塔身越来越窄；中心命中 perfect：吸附、略微增宽、连击加分
+- 完全错开或重叠宽度低于下限即结束
+- 相机随塔高上升，B 键切换视角；吊臂与钢缆跟随活动块
+- 最高层数存 `gs:tower3d.best`；规则在 `src/games/tower3d/logic.ts` 中，有独立单元测试覆盖
 
 ## 作者
 

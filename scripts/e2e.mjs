@@ -30,7 +30,8 @@ const EXPECTED_GAMES = [
   { id: 'rubik', name: '立体魔方', category: '3d', accent: '#00d4ff' },
   { id: 'tetris3d', name: '3D 俄罗斯方块', category: '3d', accent: '#6a7bff' },
   { id: 'bowling3d', name: '3D 保龄球', category: '3d', accent: '#ff5a2a' },
-  { id: 'qubic', name: '立体井字棋', category: '3d', accent: '#e839ff' }
+  { id: 'qubic', name: '立体井字棋', category: '3d', accent: '#e839ff' },
+  { id: 'tower3d', name: '3D 堆堆塔', category: '3d', accent: '#ffb703' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -1098,7 +1099,37 @@ try {
   check('SELECT 新局后步数归零', await qubicMoves() === '0', await qubicMoves())
   await leave3dGame({ name: '立体井字棋', theme: 'qubic', evaluate, check, sleep })
 
-  // ========== 24. 移动端不横向溢出 ==========
+  // ========== 24. 3D 堆堆塔 ==========
+  await check3dScene({
+    id: 'tower3d', name: '3D 堆堆塔', theme: 'tower3d',
+    evaluate, check, sleep, minColors: 15
+  })
+  const towerShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('3D 堆堆塔默认使用大屏掌机外壳', towerShell === 'hybrid', String(towerShell))
+  const towerActions = await evaluate(`(() => {
+    const drop = document.querySelector('.cn-key[data-hold="drop"]')
+    const view = document.querySelector('.cn-key[data-hold="view"]')
+    if (!drop || !view) return { exists: false }
+    const a = drop.getBoundingClientRect()
+    const b = view.getBoundingClientRect()
+    return { exists: true, dropX: Math.round(a.left), viewX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有落块与视角键', towerActions.exists && towerActions.dropX > towerActions.vw / 2 && towerActions.viewX > towerActions.vw / 2, JSON.stringify(towerActions))
+
+  const towerHeight = () => evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(2) .gs-hud-value')?.textContent || ''`)
+  check('开局 1 层', await towerHeight() === '1', await towerHeight())
+  await evaluate(`document.querySelector('.cn-key[data-hold="drop"]').click()`)
+  await sleep(400)
+  const towerAfterDrop = Number(await towerHeight())
+  check('落块后塔高增加', towerAfterDrop >= 2, String(towerAfterDrop))
+  await evaluate(`document.querySelector('.cn-key[data-hold="view"]').click()`)
+  await sleep(300)
+  const towerAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('切视角后场景仍在运行', towerAlive === true)
+  await shot('18-tower3d.png')
+  await leave3dGame({ name: '3D 堆堆塔', theme: 'tower3d', evaluate, check, sleep })
+
+  // ========== 25. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -1106,7 +1137,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -1125,7 +1156,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)

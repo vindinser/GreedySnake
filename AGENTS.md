@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -125,6 +125,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/qubic/logic.ts` | 立体井字棋 4×4×4 board, 76 win lines, winner check and alpha-beta AI as pure functions |
 | `src/games/qubic/Qubic.ts` | 立体井字棋 controller: InstancedMesh cells/pieces, Raycaster picking, layer highlight, undo |
 | `src/games/qubic/style.less` | 立体井字棋 styles (imported by the module, magenta theme) |
+| `src/games/tower3d/index.ts` | 3D 堆堆塔 game module: async mount, `category: '3d'`, `theme: 'tower3d'` |
+| `src/games/tower3d/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/tower3d/logic.ts` | 3D 堆堆塔 overlap/trim, perfect snap, oscillation and scoring as pure functions |
+| `src/games/tower3d/Tower3D.ts` | 3D 堆堆塔 controller: InstancedMesh tower, crane beam/cable, camera rise, fall-off |
+| `src/games/tower3d/style.less` | 3D 堆堆塔 styles (imported by the module, amber theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -210,6 +215,7 @@ export class Game {
 - **3D 俄罗斯方块 uses two `InstancedMesh`es but updates them only on change.** The locked board (200 instances) and the active piece (4) are separate meshes, so draw calls stay at 2. Rewrite matrices/colors in `move` / `rotate` / `lock` / `spawn`, never every frame, and flag `instanceMatrix.needsUpdate` / `instanceColor.needsUpdate`; the render loop only draws.
 - **Bowling scoring must flatten frames before walking them.** Frame-local sums break strike/spare bonuses across frame boundaries; flatten all rolls and advance `index` by 1 for a strike, 2 for a spare/open frame, while the 10th frame simply consumes its up-to-three rolls. Pin knockdown uses a deterministic chain radius instead of physics, so the same throw always yields the same score in tests.
 - **Qubic win lines need canonicalising, and immediate threats need a full scan.** Iterating all 26 directions over 64 cells finds every line twice (forward and reverse), so sort each line's indices and dedupe — otherwise you get 152 lines instead of 76. Candidate pruning is only for the minimax search; the one-move win/block check must scan **all empty cells**, or a threat outside the top 12 candidates is silently missed.
+- **Stack overlap is an interval intersection, not `width - |dx|`.** Compute `[max(left edges), min(right edges)]`; the overlap width becomes the new block width and its midpoint the new centre. The subtraction shortcut silently breaks once the active block is wider or narrower than the base. After a successful drop, reset the oscillation clock to 0 so the next block always starts from the centre instead of mid-swing.
 - **"Step into the current tail cell" is the classic snake edge case.** It is legal because the tail vacates — unless that same step eats food, in which case the tail stays and the move is a self-collision. `blocking = ate ? body : body.slice(0, -1)` handles both in one expression.
 
 ## Toolchain
@@ -241,6 +247,7 @@ export class Game {
 - `test/games-tetris3d.test.ts` — unit tests for the 3D 俄罗斯方块 rules (shape rotations, placement/collision, drop distance, line clear, level and scoring, drop speed floor)
 - `test/games-bowling3d.test.ts` — unit tests for the 3D 保龄球 rules (pin layout, aim/spin curve, direct hits and chain knockdown, strike/spare detection, ten-frame scoring)
 - `test/games-qubic.test.ts` — unit tests for the 立体井字棋 rules (76 unique win lines, winner in all directions, AI takes wins, blocks threats, opens near the centre, never mutates the board)
+- `test/games-tower3d.test.ts` — unit tests for the 3D 堆堆塔 rules (overlap ranges, perfect snap/grow with cap, off-centre trim, miss thresholds, oscillation bounds and scoring)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
