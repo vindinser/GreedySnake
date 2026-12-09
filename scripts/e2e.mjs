@@ -31,7 +31,8 @@ const EXPECTED_GAMES = [
   { id: 'tetris3d', name: '3D 俄罗斯方块', category: '3d', accent: '#6a7bff' },
   { id: 'bowling3d', name: '3D 保龄球', category: '3d', accent: '#ff5a2a' },
   { id: 'qubic', name: '立体井字棋', category: '3d', accent: '#e839ff' },
-  { id: 'tower3d', name: '3D 堆堆塔', category: '3d', accent: '#ffb703' }
+  { id: 'tower3d', name: '3D 堆堆塔', category: '3d', accent: '#ffb703' },
+  { id: 'tunnel', name: '隧道跑酷', category: '3d', accent: '#ff3f8e' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -1129,7 +1130,45 @@ try {
   await shot('18-tower3d.png')
   await leave3dGame({ name: '3D 堆堆塔', theme: 'tower3d', evaluate, check, sleep })
 
-  // ========== 25. 移动端不横向溢出 ==========
+  // ========== 25. 隧道跑酷 ==========
+  await check3dScene({
+    id: 'tunnel', name: '隧道跑酷', theme: 'tunnel',
+    evaluate, check, sleep, minColors: 15
+  })
+  const tunnelShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('隧道跑酷默认使用大屏掌机外壳', tunnelShell === 'hybrid', String(tunnelShell))
+  const tunnelPad = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { dir: b.dataset.dir || '', h: Math.round(r.height) }
+  })`)
+  check('有四个方向键', tunnelPad.length === 4, JSON.stringify(tunnelPad))
+  const tunnelActions = await evaluate(`(() => {
+    const dash = document.querySelector('.cn-key[data-hold="dash"]')
+    const boost = document.querySelector('.cn-key[data-hold="boost"]')
+    if (!dash || !boost) return { exists: false }
+    const a = dash.getBoundingClientRect()
+    const b = boost.getBoundingClientRect()
+    return { exists: true, dashX: Math.round(a.left), boostX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有冲刺与加速键', tunnelActions.exists && tunnelActions.dashX > tunnelActions.vw / 2 && tunnelActions.boostX > tunnelActions.vw / 2, JSON.stringify(tunnelActions))
+
+  const tunnelDistance = () => evaluate(`Number(document.querySelector('#hudSlot .gs-hud-cell:nth-child(1) .gs-hud-value')?.textContent || 0)`)
+  const distBefore = await tunnelDistance()
+  await sleep(700)
+  const distAfter = await tunnelDistance()
+  check('自动前进使距离增加', distAfter > distBefore, `${distBefore} -> ${distAfter}`)
+  await shot('19-tunnel.png')
+  await evaluate(`document.querySelector('.cn-key[data-hold="dash"]').click()`)
+  await sleep(300)
+  await evaluate(`document.querySelector('.cn-key[data-hold="boost"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 12}))`)
+  await sleep(500)
+  await evaluate(`document.querySelector('.cn-key[data-hold="boost"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 12}))`)
+  await sleep(200)
+  const tunnelAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('冲刺/加速后场景仍在运行', tunnelAlive === true)
+  await leave3dGame({ name: '隧道跑酷', theme: 'tunnel', evaluate, check, sleep })
+
+  // ========== 26. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -1137,7 +1176,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -1156,7 +1195,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)

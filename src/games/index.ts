@@ -15,6 +15,7 @@ import tetris3d from './tetris3d'
 import bowling3d from './bowling3d'
 import qubic from './qubic'
 import tower3d from './tower3d'
+import tunnel from './tunnel'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -33,7 +34,8 @@ const games: GameModule[] = [
   tetris3d,
   bowling3d,
   qubic,
-  tower3d
+  tower3d,
+  tunnel
 ]
 
 export default games
