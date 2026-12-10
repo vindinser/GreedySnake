@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -135,6 +135,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/tunnel/logic.ts` | 隧道跑酷 tunnel clamp, circle/rect collision, ring pass and speed curve as pure functions |
 | `src/games/tunnel/Tunnel.ts` | 隧道跑酷 controller: tube + rib InstancedMesh, obstacles/rings, dash and boost |
 | `src/games/tunnel/style.less` | 隧道跑酷 styles (imported by the module, rose theme) |
+| `src/games/airhockey3d/index.ts` | 3D 空气曲棍球 game module: async mount, `category: '3d'`, `theme: 'airhockey3d'` |
+| `src/games/airhockey3d/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/airhockey3d/logic.ts` | 3D 空气曲棍球 table clamp, goal, puck step and paddle impulse as pure functions |
+| `src/games/airhockey3d/AirHockey3D.ts` | 3D 空气曲棍球 controller: two-finger drag by pointerId, keyboard per side, rally record |
+| `src/games/airhockey3d/style.less` | 3D 空气曲棍球 styles (imported by the module, royal-blue theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -222,6 +227,7 @@ export class Game {
 - **Qubic win lines need canonicalising, and immediate threats need a full scan.** Iterating all 26 directions over 64 cells finds every line twice (forward and reverse), so sort each line's indices and dedupe — otherwise you get 152 lines instead of 76. Candidate pruning is only for the minimax search; the one-move win/block check must scan **all empty cells**, or a threat outside the top 12 candidates is silently missed.
 - **Stack overlap is an interval intersection, not `width - |dx|`.** Compute `[max(left edges), min(right edges)]`; the overlap width becomes the new block width and its midpoint the new centre. The subtraction shortcut silently breaks once the active block is wider or narrower than the base. After a successful drop, reset the oscillation clock to 0 so the next block always starts from the centre instead of mid-swing.
 - **Tunnel collisions must resolve on plane crossing, not per-frame proximity.** At 30 units/s and 60 fps an obstacle moves ~0.5 units per frame, so a `|z| < 0.4` window can be skipped completely. Keep the previous z and resolve when `prevZ < 0 && z >= 0`; do the same for ring scoring. A dash's invulnerability must mark the entity resolved too, or it can hit on the following frame.
+- **A paddle with two control sources must not lerp to a stale touch target.** 3D 空气曲棍球 supports both `pointerId`-tracked drag and keyboard per side; if `moveToward(target)` runs after a keyboard move, the paddle snaps back to the old touch point. Track which pointers are active per side and only follow the target while that side has a pointer; otherwise let the keyboard write the target. Resolve paddle→puck with a relative-velocity reflection plus the paddle's own velocity, then cap the speed.
 - **"Step into the current tail cell" is the classic snake edge case.** It is legal because the tail vacates — unless that same step eats food, in which case the tail stays and the move is a self-collision. `blocking = ate ? body : body.slice(0, -1)` handles both in one expression.
 
 ## Toolchain
@@ -255,6 +261,7 @@ export class Game {
 - `test/games-qubic.test.ts` — unit tests for the 立体井字棋 rules (76 unique win lines, winner in all directions, AI takes wins, blocks threats, opens near the centre, never mutates the board)
 - `test/games-tower3d.test.ts` — unit tests for the 3D 堆堆塔 rules (overlap ranges, perfect snap/grow with cap, off-centre trim, miss thresholds, oscillation bounds and scoring)
 - `test/games-tunnel.test.ts` — unit tests for the 隧道跑酷 rules (tunnel clamp, speed curve/boost, distance integration, circle-rect collision, ring pass, spawn gap)
+- `test/games-airhockey3d.test.ts` — unit tests for the 3D 空气曲棍球 rules (paddle clamp per half, reflection, goal detection, puck step/wall bounce, paddle impulse and speed cap)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
