@@ -33,7 +33,8 @@ const EXPECTED_GAMES = [
   { id: 'qubic', name: '立体井字棋', category: '3d', accent: '#e839ff' },
   { id: 'tower3d', name: '3D 堆堆塔', category: '3d', accent: '#ffb703' },
   { id: 'tunnel', name: '隧道跑酷', category: '3d', accent: '#ff3f8e' },
-  { id: 'airhockey3d', name: '3D 空气曲棍球', category: '3d', accent: '#2f6bff' }
+  { id: 'airhockey3d', name: '3D 空气曲棍球', category: '3d', accent: '#2f6bff' },
+  { id: 'mazeball', name: '重力迷宫', category: '3d', accent: '#00d084' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -1203,7 +1204,49 @@ try {
   await shot('20-airhockey3d.png')
   await leave3dGame({ name: '3D 空气曲棍球', theme: 'airhockey3d', evaluate, check, sleep })
 
-  // ========== 27. 移动端不横向溢出 ==========
+  // ========== 27. 重力迷宫 ==========
+  await check3dScene({
+    id: 'mazeball', name: '重力迷宫', theme: 'mazeball',
+    evaluate, check, sleep, minColors: 15
+  })
+  const mazeShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('重力迷宫默认使用大屏掌机外壳', mazeShell === 'hybrid', String(mazeShell))
+  const mazePad = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => {
+    const r = b.getBoundingClientRect()
+    return { dir: b.dataset.dir || '', h: Math.round(r.height) }
+  })`)
+  check('有四个方向键', mazePad.length === 4, JSON.stringify(mazePad))
+  const mazeActions = await evaluate(`(() => {
+    const reset = document.querySelector('.cn-key[data-hold="reset"]')
+    const view = document.querySelector('.cn-key[data-hold="view"]')
+    if (!reset || !view) return { exists: false }
+    const a = reset.getBoundingClientRect()
+    const b = view.getBoundingClientRect()
+    return { exists: true, resetX: Math.round(a.left), viewX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有重开与视角键', mazeActions.exists && mazeActions.resetX > mazeActions.vw / 2 && mazeActions.viewX > mazeActions.vw / 2, JSON.stringify(mazeActions))
+
+  const mazeLevel = await evaluate(`document.querySelector('#hudSlot .gs-hud-cell:nth-child(1) .gs-hud-value')?.textContent || ''`)
+  check('开局第 1/3 关', mazeLevel === '1/3', mazeLevel)
+  const mazeTime = () => evaluate(`parseFloat(document.querySelector('#hudSlot .gs-hud-cell:nth-child(2) .gs-hud-value')?.textContent || '0')`)
+  const timeBefore = await mazeTime()
+  await sleep(700)
+  const timeAfter = await mazeTime()
+  check('计时器在走', timeAfter > timeBefore, `${timeBefore} -> ${timeAfter}`)
+
+  await evaluate(`document.querySelector('.cn-key[data-dir="right"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 14}))`)
+  await sleep(500)
+  await evaluate(`document.querySelector('.cn-key[data-dir="right"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 14}))`)
+  await sleep(200)
+  const mazeAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('倾斜迷宫后场景仍在运行', mazeAlive === true)
+  await evaluate(`document.querySelector('.cn-key[data-hold="reset"]').click()`)
+  await evaluate(`document.querySelector('.cn-key[data-hold="view"]').click()`)
+  await sleep(300)
+  await shot('21-mazeball.png')
+  await leave3dGame({ name: '重力迷宫', theme: 'mazeball', evaluate, check, sleep })
+
+  // ========== 28. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -1211,7 +1254,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球'], ['mazeball', '重力迷宫']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -1230,7 +1273,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球'], ['mazeball', '重力迷宫']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)
