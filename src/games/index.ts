@@ -18,6 +18,7 @@ import tower3d from './tower3d'
 import tunnel from './tunnel'
 import airhockey3d from './airhockey3d'
 import mazeball from './mazeball'
+import invaders3d from './invaders3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -39,7 +40,8 @@ const games: GameModule[] = [
   tower3d,
   tunnel,
   airhockey3d,
-  mazeball
+  mazeball,
+  invaders3d
 ]
 
 export default games

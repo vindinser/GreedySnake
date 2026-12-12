@@ -1,0 +1,67 @@
+body.theme-invaders3d {
+  --gs-accent: #ff3ea5;
+  --gs-accent-dark: #a3005f;
+  --gs-accent-soft: rgba(255, 62, 165, 0.5);
+  --cn-screen-glow: #ff3ea5;
+}
+
+.iv-hint {
+  padding: 0 4px 6px;
+  color: var(--cn-screen-glow, #ff3ea5);
+  font-size: 9px;
+  letter-spacing: 1px;
+  opacity: 0.82;
+  line-height: 1.2;
+}
+
+// 护盾能量条：放在屏幕内、画面上方
+.iv-shield {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 4px 8px;
+  color: var(--cn-screen-glow, #ff3ea5);
+  font-size: 9px;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.iv-shield-track {
+  flex: 1;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.iv-shield-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a3005f, #ffa6d6);
+  box-shadow: 0 0 8px rgba(255, 62, 165, 0.6);
+  transition: width 0.08s linear;
+}
+
+.iv-over {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 26px 22px;
+  text-align: center;
+}
+
+.iv-over-title {
+  color: #ff3ea5;
+  font-size: 24px;
+  letter-spacing: 4px;
+  text-shadow: 0 0 18px rgba(255, 62, 165, 0.7);
+}
+
+.iv-over-desc {
+  color: #ffd9ef;
+  font-size: 14px;
+  letter-spacing: 2px;
+}

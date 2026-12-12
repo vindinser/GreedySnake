@@ -34,7 +34,8 @@ const EXPECTED_GAMES = [
   { id: 'tower3d', name: '3D 堆堆塔', category: '3d', accent: '#ffb703' },
   { id: 'tunnel', name: '隧道跑酷', category: '3d', accent: '#ff3f8e' },
   { id: 'airhockey3d', name: '3D 空气曲棍球', category: '3d', accent: '#2f6bff' },
-  { id: 'mazeball', name: '重力迷宫', category: '3d', accent: '#00d084' }
+  { id: 'mazeball', name: '重力迷宫', category: '3d', accent: '#00d084' },
+  { id: 'invaders3d', name: '3D 太空侵略者', category: '3d', accent: '#ff3ea5' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -1246,7 +1247,44 @@ try {
   await shot('21-mazeball.png')
   await leave3dGame({ name: '重力迷宫', theme: 'mazeball', evaluate, check, sleep })
 
-  // ========== 28. 移动端不横向溢出 ==========
+  // ========== 28. 3D 太空侵略者 ==========
+  await check3dScene({
+    id: 'invaders3d', name: '3D 太空侵略者', theme: 'invaders3d',
+    evaluate, check, sleep, minColors: 15
+  })
+  const ivShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('3D 太空侵略者默认使用大屏掌机外壳', ivShell === 'hybrid', String(ivShell))
+  const ivPad = await evaluate(`[...document.querySelectorAll('.cn-key[data-dir]')].map(b => b.dataset.dir || '')`)
+  check('只有左右两个方向键', ivPad.length === 2 && ivPad.includes('left') && ivPad.includes('right'), JSON.stringify(ivPad))
+  const ivActions = await evaluate(`(() => {
+    const fire = document.querySelector('.cn-key[data-hold="fire"]')
+    const shield = document.querySelector('.cn-key[data-hold="shield"]')
+    if (!fire || !shield) return { exists: false }
+    const a = fire.getBoundingClientRect()
+    const b = shield.getBoundingClientRect()
+    return { exists: true, fireX: Math.round(a.left), shieldX: Math.round(b.left), vw: window.innerWidth }
+  })()`)
+  check('右侧有开火与护盾键', ivActions.exists && ivActions.fireX > ivActions.vw / 2 && ivActions.shieldX > ivActions.vw / 2, JSON.stringify(ivActions))
+  const ivHud = await evaluate(`[...document.querySelectorAll('#hudSlot .gs-hud-value')].slice(0, 3).map(e => e.textContent).join(':')`)
+  check('开局 0 分 / 第 1 波 / 3 条命', ivHud === '0:1:3', ivHud)
+
+  const shieldWidth = () => evaluate(`parseFloat(document.querySelector('.iv-shield-fill')?.style.width || '100')`)
+  const shieldBefore = await shieldWidth()
+  await evaluate(`document.querySelector('.cn-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 20}))`)
+  await sleep(700)
+  await evaluate(`document.querySelector('.cn-key[data-hold="fire"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 20}))`)
+  await evaluate(`document.querySelector('.cn-key[data-hold="shield"]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true, pointerId: 21}))`)
+  await sleep(500)
+  const shieldAfter = await shieldWidth()
+  check('按住护盾会消耗能量', shieldAfter < shieldBefore, `${shieldBefore}% -> ${shieldAfter}%`)
+  await shot('22-invaders3d.png')
+  await evaluate(`document.querySelector('.cn-key[data-hold="shield"]').dispatchEvent(new PointerEvent('pointerup', {bubbles: true, pointerId: 21}))`)
+  await sleep(300)
+  const ivAlive = await evaluate(`!!document.querySelector('#gameContent canvas')`)
+  check('开火与护盾后场景仍在运行', ivAlive === true)
+  await leave3dGame({ name: '3D 太空侵略者', theme: 'invaders3d', evaluate, check, sleep })
+
+  // ========== 29. 移动端不横向溢出 ==========
   // 面板是固定宽度的，而 .game-content 必须拉伸到外壳宽度，否则面板的
   // max-width:100% 会参照一个被自己撑宽的容器 —— 循环引用，等于失效
   await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 3, mobile: true })
@@ -1254,7 +1292,7 @@ try {
   const homeOverflow = await evaluate(`document.documentElement.scrollWidth - document.documentElement.clientWidth`)
   check('主页在 390px 视口下不横向溢出', homeOverflow <= 0, `超出 ${homeOverflow}px`)
 
-  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球'], ['mazeball', '重力迷宫']]
+  const widestPanels = [['conway', '生命游戏'], ['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球'], ['mazeball', '重力迷宫'], ['invaders3d', '3D 太空侵略者']]
   for (const [gameId, gameName] of widestPanels) {
     await evaluate(`document.querySelector('[data-game-id="${gameId}"]').click()`)
     // 小行星还要等 three.js 的 chunk
@@ -1273,7 +1311,7 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
-  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球'], ['mazeball', '重力迷宫']]) {
+  for (const [gameId, gameName] of [['asteroids', '小行星'], ['neon-snake', '霓虹贪吃蛇'], ['jump', '弹跳方块'], ['rubik', '立体魔方'], ['tetris3d', '3D 俄罗斯方块'], ['bowling3d', '3D 保龄球'], ['qubic', '立体井字棋'], ['tower3d', '3D 堆堆塔'], ['tunnel', '隧道跑酷'], ['airhockey3d', '3D 空气曲棍球'], ['mazeball', '重力迷宫'], ['invaders3d', '3D 太空侵略者']]) {
     await evaluate(`window.location.hash = '#/${gameId}'`)
     for (let i = 0; i < 40; i++) {
       await sleep(200)

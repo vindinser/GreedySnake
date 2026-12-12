@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -145,6 +145,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/mazeball/logic.ts` | 重力迷宫 deterministic maze generation, BFS path, circle-wall collision and ball step as pure functions |
 | `src/games/mazeball/MazeBall.ts` | 重力迷宫 controller: tilt input, maze InstancedMesh, holes/exit, timer and best time |
 | `src/games/mazeball/style.less` | 重力迷宫 styles (imported by the module, emerald theme) |
+| `src/games/invaders3d/index.ts` | 3D 太空侵略者 game module: async mount, `category: '3d'`, `theme: 'invaders3d'` |
+| `src/games/invaders3d/runtime.ts` | Its `import()` boundary — same `three-kit` target as 小行星 |
+| `src/games/invaders3d/logic.ts` | 3D 太空侵略者 formation stepping, bullet hits, shield energy and wave scaling as pure functions |
+| `src/games/invaders3d/Invaders3D.ts` | 3D 太空侵略者 controller: over-shoulder camera, formation/bullet InstancedMeshes, shield and particles |
+| `src/games/invaders3d/style.less` | 3D 太空侵略者 styles (imported by the module, magenta theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -217,6 +222,9 @@ export class Game {
 - **Canvas games**: size the backing store for the device pixel ratio (`canvas.width = cssWidth * dpr`) and scale the context with `ctx.setTransform(scale, 0, 0, scale, 0, 0)` so all drawing uses logical coordinates.
 - **Canvas bloom without a shader**: draw the bright elements into a small offscreen canvas, then draw that canvas scaled up with `ctx.filter = 'blur(4px)'` and `globalCompositeOperation = 'lighter'`. 生命游戏 uses this for its glow.
 - **Board-game AI stays on the main thread but bounded**: 五子棋 searches with minimax + alpha-beta over a *candidate list* (empty cells within two steps of a stone, sorted by threat), not the whole 15×15 board — that is what keeps the branching factor ~12 instead of ~200. A 900 ms deadline aborts the search early so a deep "困难" turn can never freeze the page. Run the search in a `setTimeout(..., 30)` so the "思考中" state paints first; a synchronous search blocks the UI for its whole duration.
+- **A rail shooter must not become a free-flight twin of 小行星.** 3D 太空侵略者 keeps the player on one fixed lane (`stepPlayer` clamps to `LANE_HALF`), moves the enemies instead (`enemyStep` = left/right plus a forward step per edge bounce), and adds a shield — the rhythm is dodge + timed shots, not thrust + turn.
+- **A hold-to-block shield needs a release gate.** `shieldRemaining` drains while held, recharges only while released, and returns the energy unchanged when held at 0 — otherwise holding B forever is an invincible turret.
+- **Formation bounce must clamp *and* flip.** Clamping the edge position without flipping `dir` leaves the formation stuck oscillating outside the lane; flipping without clamping lets it drift past the wall while it turns around.
 - **`line-height: normal` differs between CJK and Latin**, so mixed-language siblings in a grid end up a few pixels apart (`.card-name` measured 22 px for "贪吃蛇" vs 17 px for "2048", which broke the card wall's row heights). Set an explicit `line-height` on any element whose text mixes scripts, and verify with `getBoundingClientRect()` — the eye does not catch 3 px.
 - **Baseline is Chrome 108, so newer CSS functions silently no-op**: `color-mix()` needs 111. To tint with an accent colour, compute `rgba()` in TS and expose it as a second custom property (`--card-glow`) instead of relying on `color-mix()`.
 - **WebGL works in headless Chrome even with `--disable-gpu`** (SwiftShader software rendering), so a 3D game can be exercised in E2E. Do not stop at "we got a context" — an empty context also returns one. Read the framebuffer back with `gl.readPixels` **inside your own `requestAnimationFrame` callback** (the game's loop renders first, so the buffer is still intact) and count non-black samples. `performance.getEntriesByType('resource')` returns nothing useful on `file://`, so chunk-download assertions have to happen at build-output level instead.
@@ -269,6 +277,7 @@ export class Game {
 - `test/games-tunnel.test.ts` — unit tests for the 隧道跑酷 rules (tunnel clamp, speed curve/boost, distance integration, circle-rect collision, ring pass, spawn gap)
 - `test/games-airhockey3d.test.ts` — unit tests for the 3D 空气曲棍球 rules (paddle clamp per half, reflection, goal detection, puck step/wall bounce, paddle impulse and speed cap)
 - `test/games-mazeball.test.ts` — unit tests for the 重力迷宫 rules (deterministic maze generation, border/start/exit, BFS path, holes never on the solution path, tilt acceleration, wall bounce, hole/exit detection)
+- `test/games-invaders3d.test.ts` — unit tests for the 3D 太空侵略者 rules (wave caps, formation edge bounce and advance, remaining-count speed ramp, player lane clamp, bullet step/hit, one-target-per-bullet resolution, shield drain/recharge, lose line, shooter choice)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
