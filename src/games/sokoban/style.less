@@ -1,0 +1,113 @@
+// 推箱子：灰岩配色，棋盘嵌在外壳屏幕内
+// 屏幕背景是近黑（#0a0a0a），棋盘必须高对比：地板中灰、墙体亮石、人纯白
+
+.sg-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.sg-grid {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  padding: 6px;
+  background: rgba(154, 160, 166, 0.1);
+  border-radius: 6px;
+}
+
+.sg-cell {
+  aspect-ratio: 1;
+  background: #343c46;
+  border-radius: 2px;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+}
+
+.sg-cell.wall {
+  background: #5a6572;
+  border: 1px solid #3a424c;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.18);
+}
+
+.sg-cell.target {
+  background: #343c46;
+}
+
+.sg-cell.target::after {
+  content: "";
+  position: absolute;
+  inset: 24%;
+  border: 2px dashed #9aa0a6;
+  border-radius: 50%;
+}
+
+.sg-cell.box {
+  background: #9aa0a6;
+  border: 2px solid #6b7580;
+  border-radius: 3px;
+}
+
+.sg-cell.box::after {
+  content: "";
+  position: absolute;
+  inset: 24%;
+  border: 1px solid rgba(28, 35, 41, 0.7);
+  border-radius: 1px;
+}
+
+.sg-cell.player {
+  background: #ffffff;
+  border: 2px solid #9aa0a6;
+  border-radius: 50%;
+  box-shadow: 0 0 6px rgba(154, 160, 166, 0.55);
+}
+
+.sg-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.78);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.sg-overlay[hidden] {
+  display: none;
+}
+
+.sg-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.sg-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+
+.sg-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 10px;
+}
+
+.sg-btn {
+  padding: 6px 18px;
+  border: 1px solid #9aa0a6;
+  background: rgba(154, 160, 166, 0.25);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.sg-btn:hover {
+  background: #9aa0a6;
+  color: #1c2329;
+}

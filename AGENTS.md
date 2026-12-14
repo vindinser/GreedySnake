@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -152,6 +152,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/invaders3d/logic.ts` | 3D 太空侵略者 formation stepping, bullet hits, shield energy and wave scaling as pure functions |
 | `src/games/invaders3d/Invaders3D.ts` | 3D 太空侵略者 controller: over-shoulder camera, formation/bullet InstancedMeshes, shield and particles |
 | `src/games/invaders3d/style.less` | 3D 太空侵略者 styles (imported by the module, magenta theme) |
+| `src/games/sokoban/index.ts` | 推箱子 game module: injects the console template, declares `theme: 'sokoban'` |
+| `src/games/sokoban/logic.ts` | 推箱子 level parsing, push validation, win check and undo as pure functions |
+| `src/games/sokoban/levels.ts` | 推箱子 handcrafted level data (string arrays) |
+| `src/games/sokoban/Sokoban.ts` | 推箱子 controller: console board rendering, move counter, level progression |
+| `src/games/sokoban/style.less` | 推箱子 styles (imported by the module, grey-stone theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -284,6 +289,7 @@ export class Game {
 - `test/games-airhockey3d.test.ts` — unit tests for the 3D 空气曲棍球 rules (paddle clamp per half, reflection, goal detection, puck step/wall bounce, paddle impulse and speed cap)
 - `test/games-mazeball.test.ts` — unit tests for the 重力迷宫 rules (deterministic maze generation, border/start/exit, BFS path, holes never on the solution path, tilt acceleration, wall bounce, hole/exit detection)
 - `test/games-invaders3d.test.ts` — unit tests for the 3D 太空侵略者 rules (wave caps, formation edge bounce and advance, remaining-count speed ramp, player lane clamp, bullet step/hit, one-target-per-bullet resolution, shield drain/recharge, lose line, shooter choice)
+- `test/games-sokoban.test.ts` — unit tests for the 推箱子 rules (level parsing with all six cell chars, push/move validation, win check, move purity)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
