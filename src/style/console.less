@@ -1,7 +1,8 @@
 // 可切换掌机外壳：布局与机身配色都由 ui/console.ts 注入的 class / CSS 变量驱动
 .console.console--portrait,
 .console.console--hybrid,
-.console.console--wide {
+.console.console--wide,
+.console.console--arcade {
   position: relative;
   width: min(100%, 560px);
   background: linear-gradient(180deg, var(--cn-shell-a, #3a3a3a) 0%, var(--cn-shell-b, #2c2c2c) 20%, var(--cn-shell-c, #1a1a1a) 100%);
@@ -32,7 +33,8 @@
   color: var(--cn-screen-glow, #a8d98a);
 }
 
-.cn-appearance-btn {
+.cn-appearance-btn,
+.cn-exit-btn {
   flex: none;
   min-height: 30px;
   padding: 0 10px;
@@ -45,6 +47,11 @@
   letter-spacing: 1px;
   cursor: pointer;
   touch-action: manipulation;
+}
+
+// 全幅模式的「退出」只有全幅壳里才出现
+.cn-immersive-only {
+  display: none;
 }
 
 .cn-screen {
@@ -282,6 +289,198 @@
   }
 }
 
+// 街机柜：顶部 marquee 发光标题 + 4:3 屏幕 + 透视斜面板
+.console.console--arcade {
+  width: min(100%, 520px);
+  padding: 10px 10px 14px;
+  border-radius: 20px 20px 12px 12px;
+  background: linear-gradient(180deg, #1c1c26 0%, #12121a 55%, #0b0b11 100%);
+  box-shadow:
+    0 0 0 3px #3a3a48,
+    0 0 0 6px #15151d,
+    0 20px 50px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+
+  .cn-marquee {
+    position: relative;
+    justify-content: center;
+    min-height: 0;
+    margin: -4px 0 12px;
+    padding: 9px 10px;
+    border-radius: 10px;
+    // marquee 灯箱：颜色跟随机身调色板（--cn-accent-*），不跟随游戏主题
+    background: linear-gradient(180deg, var(--cn-accent-a, #cc3333), var(--cn-accent-b, #aa2222));
+    box-shadow:
+      0 0 22px var(--cn-on-glow, rgba(255, 255, 255, 0.12)),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -8px 16px rgba(0, 0, 0, 0.35);
+  }
+
+  .cn-brand { display: none; }
+
+  .cn-screen-label {
+    flex: 0 1 auto;
+    font-size: 13px;
+    letter-spacing: 6px;
+    color: #fff;
+    text-shadow:
+      0 0 12px var(--cn-screen-glow, #a8d98a),
+      0 0 26px var(--cn-screen-glow, #a8d98a),
+      0 2px 0 rgba(0, 0, 0, 0.4);
+  }
+
+  .cn-appearance-btn {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    min-height: 26px;
+    transform: translateY(-50%);
+    background: rgba(0, 0, 0, 0.35);
+    border-color: rgba(255, 255, 255, 0.35);
+    color: #fff;
+  }
+
+  .cn-screen {
+    margin: 0;
+    padding: 8px;
+    border-radius: 10px;
+    box-shadow:
+      inset 0 0 0 2px rgba(255, 255, 255, 0.06),
+      inset 0 3px 16px rgba(0, 0, 0, 0.9);
+  }
+
+  // 街机屏是 4:3
+  .cn-stage {
+    height: auto;
+    aspect-ratio: 4 / 3;
+  }
+
+  .cn-controls {
+    margin-top: 12px;
+    padding: 16px 14px 10px;
+    border-radius: 10px;
+    border-top: 2px solid rgba(255, 255, 255, 0.08);
+    background: linear-gradient(180deg, #262633 0%, #15151d 100%);
+    box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    // 斜面板：整块面板前倾，按键命中区随之变化（E2E 用 elementFromPoint 实测）
+    transform: perspective(700px) rotateX(10deg);
+    transform-origin: top center;
+  }
+
+  .cn-decor {
+    display: none;
+  }
+}
+
+// 全幅沉浸：画面铺满视口，按键是半透明浮层（可隐藏）
+.console.console--immersive {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #05060b;
+  box-shadow: none;
+  overflow: hidden;
+
+  .cn-screen {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+    background: #04060c;
+    box-shadow: none;
+  }
+
+  .cn-hud {
+    position: relative;
+    z-index: 4;
+    justify-content: flex-start;
+    // 右侧给「退出」「外观」两枚浮层按钮留位
+    padding: calc(6px + env(safe-area-inset-top)) 118px 4px max(8px, env(safe-area-inset-left));
+  }
+
+  .cn-stage {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .cn-marquee {
+    position: absolute;
+    top: calc(4px + env(safe-area-inset-top));
+    right: max(6px, env(safe-area-inset-right));
+    z-index: 5;
+    min-height: 0;
+    padding: 0;
+  }
+
+  .cn-brand,
+  .cn-screen-label { display: none; }
+
+  .cn-immersive-only {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .cn-appearance-btn,
+  .cn-exit-btn {
+    min-height: 30px;
+    padding: 0 9px;
+    background: rgba(10, 10, 16, 0.5);
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
+    backdrop-filter: blur(6px);
+  }
+
+  .cn-controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    padding:
+      22px max(12px, env(safe-area-inset-right))
+      calc(12px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0.26) 62%, rgba(0, 0, 0, 0) 100%);
+  }
+
+  // 按键浮层：半透明 + 背景模糊，手指下方还能看到画面
+  .cn-key {
+    background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.18), rgba(12, 12, 18, 0.42));
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #fff;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  .cn-key--round {
+    background: radial-gradient(circle at 50% 30%, var(--cn-accent-a, #cc3333), var(--cn-accent-b, #aa2222));
+  }
+
+  .cn-pad-center {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: rgba(255, 255, 255, 0.24);
+  }
+
+  .cn-decor {
+    display: none;
+  }
+
+  // 键盘玩家可以把浮层收掉，只留右上角「外观」
+  &.cn-ctrl-hidden .cn-controls {
+    display: none;
+  }
+}
+
 @media (orientation: landscape) and (max-height: 560px) {
   .console.console--wide,
   .console.console--hybrid {
@@ -303,6 +502,28 @@
     .cn-actions { grid-area: actions; flex-direction: column; }
     .cn-center { display: none; }
   }
+
+  // 街机柜横屏：柜体竖排会超出视口，改成「铭牌在上、摇杆/按键分居屏幕两侧」
+  .console.console--arcade {
+    width: min(100%, 900px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "marquee marquee marquee"
+      "pad screen actions";
+    align-items: center;
+    column-gap: 12px;
+    padding: 8px;
+
+    .cn-marquee { grid-area: marquee; margin: 0 0 6px; padding: 6px 8px; }
+    .cn-screen { grid-area: screen; margin: 0; }
+    .cn-stage { aspect-ratio: auto; height: calc(100dvh - 190px); min-height: 150px; }
+    // 斜面板在横屏里会让键帽命中区离开拇指区，改为不做透视
+    .cn-controls { display: contents; transform: none; }
+    .cn-pad { grid-area: pad; }
+    .cn-actions { grid-area: actions; flex-direction: column; }
+    .cn-center { display: none; }
+  }
 }
 
 @media (max-width: 480px) {
@@ -315,6 +536,20 @@
     border-radius: 0;
     padding: 12px;
     box-shadow: none;
+  }
+
+  // 街机柜不拉伸：index.less 里给贪吃蛇遗留的 `.game-content .console{flex:1}`
+  // 会把柜体拉满整屏，柜体内部的 space-between 就撑出大片空白。
+  // 用更高优先级把它按内容高度居中摆放，像一台立在台面上的机柜。
+  .game-content .console.console--arcade {
+    flex: none;
+    min-height: 0;
+    padding: 10px;
+  }
+
+  .console.console--arcade {
+    .cn-marquee { margin-bottom: 10px; padding: 8px; }
+    .cn-controls { margin-top: 10px; padding: 12px 10px 8px; }
   }
 
   .cn-marquee { padding-bottom: 8px; }
@@ -420,6 +655,21 @@
 
 .cn-choice--body {
   min-height: 42px;
+  text-align: center;
+}
+
+// 全幅模式专用操作：退出全幅 / 隐藏按键浮层
+.cn-immersive-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+
+  &[hidden] { display: none; }
+}
+
+.cn-choice--tool {
+  min-height: 42px;
+  justify-content: center;
   text-align: center;
 }
 

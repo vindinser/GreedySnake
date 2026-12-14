@@ -139,8 +139,8 @@ export default class Invaders3D {
     this.scene = this.stage.scene
     this.camera = this.stage.camera
     this.scene.fog = new THREE.Fog(0x0a0410, 22, 56)
-    this.camera.position.set(0, 6.2, PLAYER_Z + 9.5)
-    this.camera.lookAt(0, 0.4, -5)
+    this.camera.position.set(0, 6.9, PLAYER_Z + 11)
+    this.camera.lookAt(0, 0.3, -5.5)
 
     this.scene.add(new THREE.AmbientLight(0x9a86c8, 1.05))
     const key = new THREE.DirectionalLight(0xffffff, 1.35)
@@ -644,10 +644,10 @@ export default class Invaders3D {
     const shakeAmount = this.shake * 0.35
     this.camera.position.set(
       this.playerX * 0.35 + (Math.random() * 2 - 1) * shakeAmount,
-      6.2 + (Math.random() * 2 - 1) * shakeAmount,
-      PLAYER_Z + 9.5 + (Math.random() * 2 - 1) * shakeAmount
+      6.9 + (Math.random() * 2 - 1) * shakeAmount,
+      PLAYER_Z + 11 + (Math.random() * 2 - 1) * shakeAmount
     )
-    this.camera.lookAt(this.playerX * 0.2, 0.4, -5)
+    this.camera.lookAt(this.playerX * 0.2, 0.3, -5.5)
 
     this.stage.render()
   }

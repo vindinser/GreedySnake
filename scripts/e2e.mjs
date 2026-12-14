@@ -779,6 +779,105 @@ try {
   await evaluate(`document.querySelector('[data-close-picker]').click()`)
   await sleep(200)
 
+  // 街机柜外壳：4:3 屏 + 透视斜面板，键帽命中区必须仍然对得上
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="arcade"]').click()`)
+  await sleep(300)
+  const arcadeShell = await evaluate(`(() => {
+    const consoleEl = document.querySelector('#gameContent .console')
+    const stage = document.querySelector('#gameContent .cn-stage').getBoundingClientRect()
+    return {
+      shell: consoleEl?.dataset.shell,
+      ratio: +(stage.width / stage.height).toFixed(2),
+      w: Math.round(stage.width),
+      h: Math.round(stage.height)
+    }
+  })()`)
+  check('可切换为街机柜外壳', arcadeShell.shell === 'arcade', String(arcadeShell.shell))
+  check('街机柜屏幕接近 4:3', Math.abs(arcadeShell.ratio - 4 / 3) < 0.12, JSON.stringify(arcadeShell))
+  // 机身换回跟随游戏，截图里才是这款游戏的配色
+  await evaluate(`document.querySelector('[data-picker-tab="body"]').click()`)
+  await evaluate(`document.querySelector('[data-body-choice="auto"]').click()`)
+  await sleep(200)
+  // 命中测试必须在选择层关闭后做，否则量到的是覆盖层
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(300)
+  const arcadeHits = await evaluate(`[...document.querySelectorAll('.cn-key')].filter(b => b.offsetParent).map(b => {
+    const r = b.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return { key: b.dataset.hold || b.dataset.dir || '', ok: !!hit && (hit === b || b.contains(hit)) }
+  })`)
+  check('斜面板上每个键帽都能命中', arcadeHits.length > 0 && arcadeHits.every(item => item.ok), JSON.stringify(arcadeHits))
+  await shot('23-shell-arcade.png')
+
+  // 全幅沉浸：画面铺满视口，浮层可隐藏，退出回到上一套外壳
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="immersive"]').click()`)
+  await sleep(400)
+  const immersiveShell = await evaluate(`(() => {
+    const consoleEl = document.querySelector('#gameContent .console')
+    const box = consoleEl.getBoundingClientRect()
+    const stage = document.querySelector('#gameContent .cn-stage').getBoundingClientRect()
+    return {
+      shell: consoleEl.dataset.shell,
+      position: getComputedStyle(consoleEl).position,
+      full: Math.abs(box.left) < 1 && Math.abs(box.top) < 1 &&
+        Math.abs(box.width - innerWidth) < 1 && Math.abs(box.height - innerHeight) < 1,
+      ratio: +((stage.width * stage.height) / (innerWidth * innerHeight)).toFixed(2),
+      stage: Math.round(stage.width) + 'x' + Math.round(stage.height),
+      viewport: innerWidth + 'x' + innerHeight
+    }
+  })()`)
+  check('可切换为全幅沉浸外壳', immersiveShell.shell === 'immersive' && immersiveShell.position === 'fixed', JSON.stringify(immersiveShell))
+  check('全幅外壳铺满整个视口', immersiveShell.full === true, JSON.stringify(immersiveShell))
+  check('全幅模式下画面占视口 ≥ 85%', immersiveShell.ratio >= 0.85, JSON.stringify(immersiveShell))
+  const immersiveKept = await evaluate(`document.querySelector('#gameContent canvas')?.dataset.keep === '1'`)
+  check('切到全幅模式不重开游戏', immersiveKept === true)
+  const immersiveTools = await evaluate(`!document.querySelector('[data-immersive-tools]').hidden`)
+  check('全幅模式下出现退出与隐藏按键入口', immersiveTools === true)
+  await evaluate(`document.querySelector('[data-immersive-toggle]').click()`)
+  await sleep(200)
+  const keysHidden = await evaluate(`(() => {
+    const consoleEl = document.querySelector('#gameContent .console')
+    const controls = document.querySelector('#gameContent .cn-controls')
+    return { cls: consoleEl.classList.contains('cn-ctrl-hidden'), display: controls ? getComputedStyle(controls).display : 'none' }
+  })()`)
+  check('全幅模式下按键浮层可隐藏', keysHidden.cls === true && keysHidden.display === 'none', JSON.stringify(keysHidden))
+  await evaluate(`document.querySelector('[data-immersive-toggle]').click()`)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(300)
+  const exitHit = await evaluate(`(() => {
+    const b = document.querySelector('.cn-marquee [data-immersive-exit]')
+    const r = b.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return { sized: r.width > 0 && r.height > 0, ok: !!hit && (hit === b || b.contains(hit)) }
+  })()`)
+  check('全幅模式的退出按钮浮在画面上且可点', exitHit.sized === true && exitHit.ok === true, JSON.stringify(exitHit))
+  await shot('24-shell-immersive.png')
+  const immersiveNoScroll = await evaluate(`document.documentElement.scrollHeight <= innerHeight + 1`)
+  check('全幅模式下页面不产生滚动', immersiveNoScroll === true)
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-immersive-exit]').click()`)
+  await sleep(300)
+  const afterExit = await evaluate(`(() => {
+    const consoleEl = document.querySelector('#gameContent .console')
+    return { shell: consoleEl.dataset.shell, toolsHidden: document.querySelector('[data-immersive-tools]').hidden }
+  })()`)
+  check('退出全幅回到上一套外壳', afterExit.shell === 'arcade', JSON.stringify(afterExit))
+  check('退出全幅后收起全幅专用入口', afterExit.toolsHidden === true, JSON.stringify(afterExit))
+
+  // 换回大屏掌机，后续按键断言仍按默认外壳来
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="hybrid"]').click()`)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(300)
+  const restoredShell = await evaluate(`document.querySelector('#gameContent .console')?.dataset.shell`)
+  check('可以切回大屏掌机外壳', restoredShell === 'hybrid', String(restoredShell))
+
   // 操作：推进 + 开火，不应抛异常
   await evaluate(`document.dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowUp', bubbles:true}))`)
   await sleep(300)
@@ -821,7 +920,30 @@ try {
   check('长按开火后场景仍在运行', afterFire === true, '')
   await shot('11-asteroids.png')
 
-  await leave3dGame({ name: '小行星', theme: 'asteroids', evaluate, check, sleep })
+  // 全幅模式下直接回主页：不能留下固定定位或锁滚动
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="immersive"]').click()`)
+  await sleep(300)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(200)
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(500)
+  const immersiveLeft = await evaluate(`(() => {
+    const body = getComputedStyle(document.body)
+    return {
+      console: !!document.querySelector('.console'),
+      cards: document.querySelectorAll('.game-card').length,
+      bodyOverflow: body.overflow,
+      scrollable: document.documentElement.scrollHeight >= document.documentElement.clientHeight
+    }
+  })()`)
+  check('从全幅模式离开后不残留外壳节点', immersiveLeft.console === false, JSON.stringify(immersiveLeft))
+  check('从全幅模式离开后主页正常渲染', immersiveLeft.cards === EXPECTED_COUNT, JSON.stringify(immersiveLeft))
+  check('从全幅模式离开后页面未被锁滚动', immersiveLeft.bodyOverflow !== 'hidden' && immersiveLeft.scrollable === true, JSON.stringify(immersiveLeft))
+  await evaluate(`localStorage.removeItem('gs:shell.asteroids')`)
+  const asThemeOff = await evaluate(`!document.body.classList.contains('theme-asteroids')`)
+  check('返回主页后小行星主题已移除', asThemeOff === true)
 
   // ========== 18. 霓虹 3D 贪吃蛇 ==========
   await check3dScene({
@@ -1308,6 +1430,61 @@ try {
     await sleep(400)
   }
 
+  // 街机柜与全幅外壳在手机上同样不能溢出
+  await evaluate(`document.querySelector('[data-game-id="invaders3d"]').click()`)
+  for (let i = 0; i < 40; i++) {
+    await sleep(200)
+    if (await evaluate(`!!document.querySelector('#gameContent canvas')`)) break
+  }
+  await sleep(800)
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="arcade"]').click()`)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(500)
+  const mobileArcade = await evaluate(`(() => {
+    const stage = document.querySelector('#gameContent .cn-stage').getBoundingClientRect()
+    return {
+      shell: document.querySelector('#gameContent .console')?.dataset.shell,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      stage: Math.round(stage.width) + 'x' + Math.round(stage.height),
+      ratio: +(stage.width / stage.height).toFixed(2)
+    }
+  })()`)
+  check('手机竖屏街机柜不横向溢出', mobileArcade.overflow <= 0, JSON.stringify(mobileArcade))
+  check('手机竖屏街机柜仍是 4:3 屏幕', Math.abs(mobileArcade.ratio - 4 / 3) < 0.12, JSON.stringify(mobileArcade))
+  await shot('mobile-arcade-invaders3d.png')
+
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="immersive"]').click()`)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(500)
+  const mobileImmersive = await evaluate(`(() => {
+    const stage = document.querySelector('#gameContent .cn-stage').getBoundingClientRect()
+    const key = document.querySelector('#gameContent .cn-key[data-hold="fire"]').getBoundingClientRect()
+    return {
+      shell: document.querySelector('#gameContent .console')?.dataset.shell,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      ratio: +((stage.width * stage.height) / (innerWidth * innerHeight)).toFixed(2),
+      stageAspect: +(stage.width / stage.height).toFixed(2),
+      keyInside: key.right <= innerWidth + 0.5 && key.bottom <= innerHeight + 0.5
+    }
+  })()`)
+  check('手机竖屏全幅外壳不横向溢出', mobileImmersive.overflow <= 0, JSON.stringify(mobileImmersive))
+  check('手机竖屏全幅画面占视口 ≥ 85%', mobileImmersive.ratio >= 0.85, JSON.stringify(mobileImmersive))
+  check('手机竖屏全幅按键仍在视口内', mobileImmersive.keyInside === true, JSON.stringify(mobileImmersive))
+  await shot('mobile-immersive-invaders3d.png')
+
+  await evaluate(`document.querySelector('.cn-appearance-btn').click()`)
+  await sleep(200)
+  await evaluate(`document.querySelector('[data-shell-choice="hybrid"]').click()`)
+  await evaluate(`document.querySelector('[data-close-picker]').click()`)
+  await sleep(300)
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(400)
+  await evaluate(`localStorage.removeItem('gs:shell.invaders3d')`)
+
   await send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true })
   await sleep(500)
   await evaluate(`localStorage.removeItem('gs:shell.asteroids'); localStorage.removeItem('gs:shell.neon-snake')`)
@@ -1333,6 +1510,30 @@ try {
     await evaluate(`document.getElementById('backBtn').click()`)
     await sleep(400)
   }
+
+  // 街机柜横屏：4:3 屏在 390px 高的视口里不能撑出滚动
+  await evaluate(`localStorage.setItem('gs:shell.invaders3d', '"arcade"')`)
+  await evaluate(`window.location.hash = '#/invaders3d'`)
+  for (let i = 0; i < 40; i++) {
+    await sleep(200)
+    if (await evaluate(`!!document.querySelector('#gameContent canvas')`)) break
+  }
+  await sleep(800)
+  const arcadeLandscape = await evaluate(`(() => {
+    const stage = document.querySelector('#gameContent .cn-stage').getBoundingClientRect()
+    return {
+      shell: document.querySelector('#gameContent .console')?.dataset.shell,
+      stage: Math.round(stage.width) + 'x' + Math.round(stage.height),
+      ratio: +(stage.width / stage.height).toFixed(2),
+      overflowY: document.documentElement.scrollHeight - document.documentElement.clientHeight
+    }
+  })()`)
+  check('横屏街机柜不产生纵向滚动', arcadeLandscape.overflowY <= 2, JSON.stringify(arcadeLandscape))
+  check('横屏街机柜屏幕有足够面积', arcadeLandscape.ratio >= 1.2, JSON.stringify(arcadeLandscape))
+  await shot('landscape-arcade-invaders3d.png')
+  await evaluate(`document.getElementById('backBtn').click()`)
+  await sleep(400)
+  await evaluate(`localStorage.removeItem('gs:shell.invaders3d')`)
 
   await send('Emulation.clearDeviceMetricsOverride')
   await sleep(400)

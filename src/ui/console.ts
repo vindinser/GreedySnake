@@ -1,7 +1,7 @@
 import { audio } from '../core/audio'
 import { storage } from '../core/storage'
 
-export type ShellId = 'portrait' | 'hybrid' | 'wide'
+export type ShellId = 'portrait' | 'hybrid' | 'wide' | 'arcade' | 'immersive'
 export type BodyId = 'classic' | 'midnight' | 'ivory' | 'neon' | 'custom'
 export type BodySelection = BodyId | 'auto'
 
@@ -55,7 +55,7 @@ interface BodyPalette {
   accentB: string
 }
 
-const SHELLS: ShellId[] = ['portrait', 'hybrid', 'wide']
+const SHELLS: ShellId[] = ['portrait', 'hybrid', 'wide', 'arcade', 'immersive']
 const BODIES: BodySelection[] = ['classic', 'midnight', 'ivory', 'neon', 'auto', 'custom']
 
 const CLASSIC: BodyPalette = {
@@ -188,7 +188,9 @@ function pickerMarkup(): string {
   const shellCards = [
     ['portrait', '复古竖机', '小屏 · 装饰完整'],
     ['hybrid', '大屏掌机', '大屏 · 控制条'],
-    ['wide', '横式掌机', '横屏 · 按键两侧']
+    ['wide', '横式掌机', '横屏 · 按键两侧'],
+    ['arcade', '街机柜', '4:3 屏 · 斜面板'],
+    ['immersive', '全幅沉浸', '占满视口 · 浮动按键']
   ]
   const bodyCards = [
     ['classic', '经典灰'],
@@ -212,6 +214,10 @@ function pickerMarkup(): string {
         ${shellCards.map(([id, name, desc]) => `<button type="button" class="cn-choice" data-shell-choice="${id}">
           <span class="cn-choice-title">${name}</span><span class="cn-choice-desc">${desc}</span>
         </button>`).join('')}
+        <div class="cn-immersive-tools" data-immersive-tools hidden>
+          <button type="button" class="cn-choice cn-choice--tool" data-immersive-exit>退出全幅</button>
+          <button type="button" class="cn-choice cn-choice--tool" data-immersive-toggle>隐藏按键</button>
+        </div>
       </div>
       <div class="cn-picker-panel" data-picker-panel="body" hidden>
         ${bodyCards.map(([id, name]) => `<button type="button" class="cn-choice cn-choice--body" data-body-choice="${id}">${name}</button>`).join('')}
@@ -228,6 +234,7 @@ export function renderConsoleTemplate(options: ConsoleOptions): string {
     <div class="cn-marquee">
       <span class="cn-brand">${escapeHtml(options.brand || 'ZhangShuang')}</span>
       <span class="cn-screen-label">${escapeHtml(options.screenLabel || '')}</span>
+      <button type="button" class="cn-exit-btn cn-immersive-only" data-immersive-exit aria-label="退出全幅">退出</button>
       <button type="button" class="cn-appearance-btn" aria-label="更改外壳与机身">外观</button>
     </div>
     <div class="cn-screen">
@@ -254,6 +261,7 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
   const screen = container.querySelector<HTMLElement>('.cn-screen')!
   const stage = container.querySelector<HTMLElement>('.cn-stage')!
   const appearanceBtn = container.querySelector<HTMLElement>('.cn-appearance-btn')!
+  const marqueeExit = container.querySelector<HTMLElement>('.cn-marquee [data-immersive-exit]')
   const picker = container.querySelector<HTMLElement>('.cn-picker')!
   const customColor = container.querySelector<HTMLInputElement>('[data-custom-color]')!
   const buttons: Record<string, HTMLElement> = {}
@@ -265,6 +273,11 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
   const allowedShells = SHELLS
   const storedShell = storage.get<ShellId>(`shell.${options.gameId}`, options.shellDefault || 'hybrid')
   let currentShell = allowedShells.includes(storedShell) ? storedShell : (options.shellDefault || 'hybrid')
+  const immersiveTools = container.querySelector<HTMLElement>('[data-immersive-tools]')!
+  const immersiveToggle = container.querySelector<HTMLElement>('[data-immersive-toggle]')!
+  // 退出全幅要回到玩家上一套有边框的外壳
+  let lastWindowedShell: ShellId = currentShell === 'immersive' ? (options.shellDefault || 'hybrid') : currentShell
+  let controlsHidden = false
   const storedBody = storage.get<BodySelection>(`console.body.${options.gameId}`, options.bodyDefault || 'auto')
   let currentBody = BODIES.includes(storedBody) ? storedBody : (options.bodyDefault || 'auto')
   let currentColor = storage.get<string>(`console.color.${options.gameId}`, options.accent)
@@ -273,9 +286,15 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
 
   const applyShell = (shell: ShellId, persist = true) => {
     currentShell = shell
+    if (shell !== 'immersive') lastWindowedShell = shell
     el.classList.remove(...SHELLS.map(id => `console--${id}`))
     el.classList.add(`console--${shell}`)
     el.dataset.shell = shell
+    immersiveTools.hidden = shell !== 'immersive'
+    // 按键浮层只在全幅模式下可隐藏；换壳时恢复显示，避免切到别的外壳后按键消失
+    controlsHidden = false
+    el.classList.remove('cn-ctrl-hidden')
+    immersiveToggle.textContent = '隐藏按键'
     if (persist) storage.set(`shell.${options.gameId}`, shell)
   }
   const applyBody = (body: BodySelection, persist = true) => {
@@ -305,6 +324,12 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
     })
   }
 
+  const exitImmersive = () => {
+    applyShell(lastWindowedShell)
+    closePicker()
+    audio.play('click')
+  }
+
   const onClick = (event: Event) => {
     const target = event.target as HTMLElement
     const shellChoice = target.closest<HTMLElement>('[data-shell-choice]')
@@ -312,6 +337,13 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
     const tab = target.closest<HTMLElement>('[data-picker-tab]')
     if (shellChoice) {
       applyShell(shellChoice.dataset.shellChoice as ShellId)
+      audio.play('click')
+    } else if (target.closest('[data-immersive-exit]')) {
+      exitImmersive()
+    } else if (target.closest('[data-immersive-toggle]')) {
+      controlsHidden = !controlsHidden
+      el.classList.toggle('cn-ctrl-hidden', controlsHidden)
+      immersiveToggle.textContent = controlsHidden ? '显示按键' : '隐藏按键'
       audio.play('click')
     } else if (bodyChoice) {
       applyBody(bodyChoice.dataset.bodyChoice as BodySelection)
@@ -330,6 +362,7 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
 
   appearanceBtn.addEventListener('click', openPicker)
   picker.addEventListener('click', onClick)
+  marqueeExit?.addEventListener('click', exitImmersive)
   customColor.addEventListener('input', onColor)
 
   return {
@@ -349,6 +382,7 @@ export function createConsole(container: HTMLElement, options: ConsoleOptions): 
     dispose() {
       appearanceBtn.removeEventListener('click', openPicker)
       picker.removeEventListener('click', onClick)
+      marqueeExit?.removeEventListener('click', exitImmersive)
       customColor.removeEventListener('input', onColor)
     }
   }

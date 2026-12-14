@@ -153,4 +153,56 @@ describe('ui/createConsole', () => {
     button.click();
     expect(picker.classList.contains('show')).toBe(false);
   });
+
+  it('外壳选择层提供五套外壳', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, { gameId: 'test', accent: '#35e0d0' });
+    const ids = [...container.querySelectorAll<HTMLElement>('[data-shell-choice]')]
+      .map(choice => choice.dataset.shellChoice)
+    expect(ids).toEqual(['portrait', 'hybrid', 'wide', 'arcade', 'immersive'])
+    shell.dispose();
+  });
+
+  it('街机柜与全幅沉浸都能切换并写入存档', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, { gameId: 'test', accent: '#35e0d0' });
+    shell.setShell('arcade');
+    expect(shell.el.classList.contains('console--arcade')).toBe(true);
+    expect(localStorage.getItem('gs:shell.test')).toBe('"arcade"')
+    shell.setShell('immersive');
+    expect(shell.el.classList.contains('console--immersive')).toBe(true);
+    expect(shell.el.classList.contains('console--arcade')).toBe(false);
+    expect(localStorage.getItem('gs:shell.test')).toBe('"immersive"')
+    shell.dispose();
+  });
+
+  it('全幅模式下才能退出全幅，且回到上一套有边框的外壳', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, { gameId: 'test', accent: '#35e0d0', shellDefault: 'wide' });
+    const tools = container.querySelector<HTMLElement>('[data-immersive-tools]')!
+    expect(tools.hidden).toBe(true);
+
+    shell.setShell('immersive');
+    expect(tools.hidden).toBe(false);
+    container.querySelector<HTMLButtonElement>('[data-immersive-exit]')!.click();
+    expect(shell.el.dataset.shell).toBe('wide');
+    expect(tools.hidden).toBe(true);
+    shell.dispose();
+  });
+
+  it('全幅模式下按键浮层可以隐藏，换壳后自动恢复', () => {
+    const container = document.createElement('div');
+    const shell = createConsole(container, { gameId: 'test', accent: '#35e0d0', dpad: 'cross' });
+    shell.setShell('immersive');
+    const toggle = container.querySelector<HTMLButtonElement>('[data-immersive-toggle]')!
+    toggle.click();
+    expect(shell.el.classList.contains('cn-ctrl-hidden')).toBe(true);
+    expect(toggle.textContent).toBe('显示按键');
+    toggle.click();
+    expect(shell.el.classList.contains('cn-ctrl-hidden')).toBe(false);
+    toggle.click();
+    shell.setShell('hybrid');
+    expect(shell.el.classList.contains('cn-ctrl-hidden')).toBe(false);
+    shell.dispose();
+  });
 });
