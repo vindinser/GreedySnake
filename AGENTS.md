@@ -157,6 +157,10 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/sokoban/levels.ts` | 推箱子 handcrafted level data (string arrays) |
 | `src/games/sokoban/Sokoban.ts` | 推箱子 controller: console board rendering, move counter, level progression |
 | `src/games/sokoban/style.less` | 推箱子 styles (imported by the module, grey-stone theme) |
+| `src/games/reversi/index.ts` | 黑白棋 game module: injects the console template, declares `theme: 'reversi'` |
+| `src/games/reversi/logic.ts` | 黑白棋 legal moves, flipping, win check and minimax AI as pure functions |
+| `src/games/reversi/Reversi.ts` | 黑白棋 controller: cursor placement, auto-pass, AI turn scheduling |
+| `src/games/reversi/style.less` | 黑白棋 styles (imported by the module, cobalt theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -290,6 +294,7 @@ export class Game {
 - `test/games-mazeball.test.ts` — unit tests for the 重力迷宫 rules (deterministic maze generation, border/start/exit, BFS path, holes never on the solution path, tilt acceleration, wall bounce, hole/exit detection)
 - `test/games-invaders3d.test.ts` — unit tests for the 3D 太空侵略者 rules (wave caps, formation edge bounce and advance, remaining-count speed ramp, player lane clamp, bullet step/hit, one-target-per-bullet resolution, shield drain/recharge, lose line, shooter choice)
 - `test/games-sokoban.test.ts` — unit tests for the 推箱子 rules (level parsing with all six cell chars, push/move validation, win check, move purity)
+- `test/games-reversi.test.ts` — unit tests for the 黑白棋 rules (standard opening, legal moves, multi-direction flipping, win/draw, AI move validity and purity)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

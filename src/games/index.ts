@@ -20,6 +20,7 @@ import airhockey3d from './airhockey3d'
 import mazeball from './mazeball'
 import invaders3d from './invaders3d'
 import sokoban from './sokoban'
+import reversi from './reversi'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -43,7 +44,8 @@ const games: GameModule[] = [
   airhockey3d,
   mazeball,
   invaders3d,
-  sokoban
+  sokoban,
+  reversi
 ]
 
 export default games

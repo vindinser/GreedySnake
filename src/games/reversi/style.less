@@ -1,0 +1,118 @@
+
+// 黑白棋：钴蓝主题，棋盘嵌在外壳屏幕内（高对比，屏幕背景近黑）
+.rv-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.rv-turn {
+  color: #2f6df6;
+  font-weight: bold;
+}
+
+.rv-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 4px;
+  background: #1a2433;
+  border-radius: 6px;
+}
+
+.rv-cell {
+  background: #2e3d52;
+  border-radius: 2px;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+}
+
+// 可落点提示：小钴蓝圆点
+.rv-cell.hint::after {
+  content: "";
+  position: absolute;
+  inset: 34%;
+  border-radius: 50%;
+  background: rgba(47, 109, 246, 0.4);
+}
+
+// 光标：钴蓝描边 + 辉光
+.rv-cell.cursor {
+  outline: 2px solid #2f6df6;
+  outline-offset: -2px;
+  box-shadow: inset 0 0 8px rgba(47, 109, 246, 0.55), 0 0 6px rgba(47, 109, 246, 0.35);
+}
+
+.rv-cell.cursor.hint::after {
+  background: rgba(47, 109, 246, 0.75);
+}
+
+// 棋子：黑子深底白边，白子亮底
+.rv-cell.black::before,
+.rv-cell.white::before {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+}
+
+.rv-cell.black::before {
+  background: radial-gradient(circle at 35% 30%, #3a4a5f, #0d1117 70%);
+  border: 1px solid #55627a;
+}
+
+.rv-cell.white::before {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #c9d2dd 75%);
+  border: 1px solid #8fa0b8;
+}
+
+.rv-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.rv-overlay[hidden] {
+  display: none;
+}
+
+.rv-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.rv-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+}
+
+.rv-final {
+  font-size: 14px;
+  margin: 4px 0 12px;
+}
+
+.rv-btn {
+  padding: 6px 18px;
+  border: 1px solid #2f6df6;
+  background: rgba(47, 109, 246, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.rv-btn:hover {
+  background: #2f6df6;
+  color: #fff;
+}
