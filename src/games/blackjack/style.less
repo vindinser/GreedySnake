@@ -1,0 +1,113 @@
+
+// 21点：橙红主题，牌桌嵌在外壳屏幕内（高对比）
+.bj-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.bj-chips strong {
+  color: #ff5a3c;
+}
+
+.bj-hand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: center;
+  padding: 4px;
+}
+
+.bj-dealer {
+  min-height: 64px;
+}
+
+.bj-player {
+  min-height: 64px;
+}
+
+.bj-message {
+  text-align: center;
+  font-size: 13px;
+  color: #ffb3a3;
+  padding: 6px 2px;
+  min-height: 22px;
+}
+
+// 暗牌：背面朝上
+.bj-card.back .gs-card-face-symbol,
+.bj-card.back .gs-card-face-rank {
+  visibility: hidden;
+}
+
+.bj-card.back {
+  background: #3a1f1a !important;
+  border: 1px solid #ff5a3c;
+  border-radius: 4px;
+}
+
+.bj-card.back::after {
+  content: "BJ";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff5a3c;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+.bj-card {
+  position: relative;
+}
+
+// 胜负弹层
+.bj-result {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.bj-result[hidden] {
+  display: none;
+}
+
+.bj-result-content {
+  text-align: center;
+  color: #fff;
+}
+
+.bj-result-content h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+  color: #ff5a3c;
+}
+
+.bj-result-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.bj-btn {
+  padding: 6px 18px;
+  border: 1px solid #ff5a3c;
+  background: rgba(255, 90, 60, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.bj-btn:hover {
+  background: #ff5a3c;
+  color: #fff;
+}

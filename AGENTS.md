@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -161,6 +161,10 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/reversi/logic.ts` | 黑白棋 legal moves, flipping, win check and minimax AI as pure functions |
 | `src/games/reversi/Reversi.ts` | 黑白棋 controller: cursor placement, auto-pass, AI turn scheduling |
 | `src/games/reversi/style.less` | 黑白棋 styles (imported by the module, cobalt theme) |
+| `src/games/blackjack/index.ts` | 21点 game module: injects the console template, declares `theme: 'blackjack'` |
+| `src/games/blackjack/logic.ts` | 21点 deck, flexible ace totals, bust and dealer rules as pure functions |
+| `src/games/blackjack/Blackjack.ts` | 21点 controller: dealing, hit/stand, settlement and chip record |
+| `src/games/blackjack/style.less` | 21点 styles (imported by the module, orange-red theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -295,6 +299,7 @@ export class Game {
 - `test/games-invaders3d.test.ts` — unit tests for the 3D 太空侵略者 rules (wave caps, formation edge bounce and advance, remaining-count speed ramp, player lane clamp, bullet step/hit, one-target-per-bullet resolution, shield drain/recharge, lose line, shooter choice)
 - `test/games-sokoban.test.ts` — unit tests for the 推箱子 rules (level parsing with all six cell chars, push/move validation, win check, move purity)
 - `test/games-reversi.test.ts` — unit tests for the 黑白棋 rules (standard opening, legal moves, multi-direction flipping, win/draw, AI move validity and purity)
+- `test/games-blackjack.test.ts` — unit tests for the 21点 rules (deck uniqueness/shuffle purity, ace flexibility, bust, blackjack, dealer 17 rule, settlement)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
