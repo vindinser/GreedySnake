@@ -1,0 +1,70 @@
+
+// 切水果：品红主题，外壳屏幕内的 HUD
+.fruit-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.fruit-score strong {
+  color: #e84cff;
+}
+
+.fruit-miss strong {
+  color: #ff5a3c;
+}
+
+.fruit-combo {
+  text-align: center;
+  font-size: 14px;
+  font-weight: bold;
+  color: #e84cff;
+  min-height: 18px;
+  text-shadow: 0 0 8px rgba(232, 76, 255, 0.6);
+}
+
+// 终局弹层：覆盖整个屏幕，居中
+.fruit-over {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.fruit-over-content {
+  text-align: center;
+  color: #fff;
+}
+
+.fruit-over-content h2 {
+  font-size: 20px;
+  margin: 0 0 8px;
+  color: #e84cff;
+}
+
+.fruit-over-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.fruit-btn {
+  padding: 6px 18px;
+  border: 1px solid #e84cff;
+  background: rgba(232, 76, 255, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.fruit-btn:hover {
+  background: #e84cff;
+  color: #fff;
+}
