@@ -22,6 +22,7 @@ import invaders3d from './invaders3d'
 import sokoban from './sokoban'
 import reversi from './reversi'
 import blackjack from './blackjack'
+import pool3d from './pool3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -47,7 +48,8 @@ const games: GameModule[] = [
   invaders3d,
   sokoban,
   reversi,
-  blackjack
+  blackjack,
+  pool3d
 ]
 
 export default games
