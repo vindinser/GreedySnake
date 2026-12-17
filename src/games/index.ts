@@ -24,6 +24,7 @@ import reversi from './reversi'
 import blackjack from './blackjack'
 import pool3d from './pool3d'
 import fruit3d from './fruit3d'
+import pinball3d from './pinball3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -51,7 +52,8 @@ const games: GameModule[] = [
   reversi,
   blackjack,
   pool3d,
-  fruit3d
+  fruit3d,
+  pinball3d
 ]
 
 export default games

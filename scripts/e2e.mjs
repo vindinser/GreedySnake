@@ -40,7 +40,8 @@ const EXPECTED_GAMES = [
   { id: 'reversi', name: '黑白棋', category: 'board', accent: '#2f6df6' },
   { id: 'blackjack', name: '21点', category: 'card', accent: '#ff5a3c' },
   { id: 'pool3d', name: '台球', category: '3d', accent: '#22d3ee' },
-  { id: 'fruit3d', name: '切水果', category: '3d', accent: '#e84cff' }
+  { id: 'fruit3d', name: '切水果', category: '3d', accent: '#e84cff' },
+  { id: 'pinball3d', name: '弹珠台', category: '3d', accent: '#ffc24d' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
