@@ -25,6 +25,7 @@ import blackjack from './blackjack'
 import pool3d from './pool3d'
 import fruit3d from './fruit3d'
 import pinball3d from './pinball3d'
+import nonogram from './nonogram'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -53,7 +54,8 @@ const games: GameModule[] = [
   blackjack,
   pool3d,
   fruit3d,
-  pinball3d
+  pinball3d,
+  nonogram
 ]
 
 export default games

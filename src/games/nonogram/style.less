@@ -1,0 +1,151 @@
+
+// 数织：灰蓝主题，棋盘嵌在外壳屏幕内（高对比）
+.ng-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.ng-level strong {
+  color: #6e7f92;
+}
+
+.ng-status {
+  font-size: 11px;
+  color: #8fa0b8;
+}
+
+.ng-board {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 2px;
+  padding: 4px;
+  background: rgba(110, 127, 146, 0.12);
+  border-radius: 6px;
+  width: 100%;
+}
+
+.ng-corner {
+  background: transparent;
+}
+
+.ng-col-clues {
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0;
+}
+
+.ng-row-clues {
+  display: grid;
+  grid-auto-flow: row;
+  gap: 0;
+}
+
+.ng-cells {
+  display: grid;
+  gap: 0;
+}
+
+.ng-clue {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 2px;
+  font-size: 9px;
+  line-height: 1.05;
+  color: #8fa0b8;
+  padding: 1px;
+}
+
+.ng-clue.done {
+  color: #4d5f74;
+  text-decoration: line-through;
+}
+
+.ng-clue.bad {
+  color: #ff5a3c;
+}
+
+.ng-cell {
+  background: #1c2329;
+  border: 1px solid #2a323c;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  aspect-ratio: 1;
+}
+
+// 已填：灰蓝实心
+.ng-cell.filled {
+  background: #6e7f92;
+  border-color: #55627a;
+}
+
+// 标记 X：暗色叉
+.ng-cell.marked::after {
+  content: "✕";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #55627a;
+  font-size: 12px;
+}
+
+// 光标
+.ng-cell.cursor {
+  outline: 2px solid #6e7f92;
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.ng-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.ng-overlay[hidden] {
+  display: none;
+}
+
+.ng-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.ng-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #6e7f92;
+}
+
+.ng-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.ng-btn {
+  padding: 6px 18px;
+  border: 1px solid #6e7f92;
+  background: rgba(110, 127, 146, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.ng-btn:hover {
+  background: #6e7f92;
+  color: #1c2329;
+}
