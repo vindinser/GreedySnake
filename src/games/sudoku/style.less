@@ -1,0 +1,155 @@
+
+// 数独：紫罗兰主题，棋盘嵌在外壳屏幕内（高对比）
+.sd-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.sd-diff strong {
+  color: #8b5cf6;
+}
+
+.sd-timer {
+  font-variant-numeric: tabular-nums;
+  color: #8fa0b8;
+}
+
+.sd-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 1px;
+  padding: 3px;
+  background: #3a4260;
+  border-radius: 4px;
+  width: 100%;
+}
+
+// 3×3 宫边界加粗
+.sd-cell {
+  background: #1c2329;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  color: #e8ecf4;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  aspect-ratio: 1;
+}
+
+.sd-cell.given {
+  background: #262e42;
+  color: #c8ced6;
+  font-weight: bold;
+}
+
+.sd-cell.filled {
+  color: #b79cff;
+}
+
+.sd-cell.conflict {
+  color: #ff5a3c;
+  background: #3a2430;
+}
+
+.sd-cell.cursor {
+  outline: 2px solid #8b5cf6;
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+// 宫边界：右侧/下侧加粗线
+.sd-cell.b-right {
+  border-right: 2px solid #55627a;
+}
+
+.sd-cell.b-bottom {
+  border-bottom: 2px solid #55627a;
+}
+
+.sd-pad {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  width: 100%;
+  padding: 6px 2px 0;
+}
+
+.sd-num {
+  padding: 6px 0;
+  border: 1px solid #3a4260;
+  background: #1c2329;
+  color: #e8ecf4;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+  position: relative;
+}
+
+.sd-num:active {
+  background: #8b5cf6;
+  color: #fff;
+}
+
+.sd-num.done {
+  opacity: 0.35;
+}
+
+.sd-num .sd-left {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: 8px;
+  color: #8fa0b8;
+}
+
+.sd-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.sd-overlay[hidden] {
+  display: none;
+}
+
+.sd-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.sd-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #8b5cf6;
+}
+
+.sd-time {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.sd-btn {
+  padding: 6px 18px;
+  border: 1px solid #8b5cf6;
+  background: rgba(139, 92, 246, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.sd-btn:hover {
+  background: #8b5cf6;
+  color: #fff;
+}

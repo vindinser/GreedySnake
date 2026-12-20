@@ -42,7 +42,8 @@ const EXPECTED_GAMES = [
   { id: 'pool3d', name: '台球', category: '3d', accent: '#22d3ee' },
   { id: 'fruit3d', name: '切水果', category: '3d', accent: '#e84cff' },
   { id: 'pinball3d', name: '弹珠台', category: '3d', accent: '#ffc24d' },
-  { id: 'nonogram', name: '数织', category: 'puzzle', accent: '#6e7f92' }
+  { id: 'nonogram', name: '数织', category: 'puzzle', accent: '#6e7f92' },
+  { id: 'sudoku', name: '数独', category: 'puzzle', accent: '#8b5cf6' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
