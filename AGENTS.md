@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 台球, 切水果, 弹珠台, 数织, 数独, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 台球, 切水果, 弹珠台, 数织, 数独, 纸牌接龙, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -189,6 +189,10 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/sudoku/logic.ts` | 数独 solver, unique-solution generator and conflict detection as pure functions |
 | `src/games/sudoku/Sudoku.ts` | 数独 controller: box-grid board, number pad and timer |
 | `src/games/sudoku/style.less` | 数独 styles (imported by the module, violet theme) |
+| `src/games/solitaire/index.ts` | 纸牌接龙 game module: injects the console template, declares `theme: 'solitaire'` |
+| `src/games/solitaire/logic.ts` | 纸牌接龙 Klondike dealing, stacking rules and win check as pure functions |
+| `src/games/solitaire/Solitaire.ts` | 纸牌接龙 controller: drag moves, stock draw and auto-collect |
+| `src/games/solitaire/style.less` | 纸牌接龙 styles (imported by the module, amber theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -329,6 +333,7 @@ export class Game {
 - `test/games-pinball3d.test.ts` — unit tests for the 弹珠台 rules (gravity fall, wall bounce, bumper impulse scoring, flipper rotation, drain and ball respawn)
 - `test/games-nonogram.test.ts` — unit tests for the 数织 rules (clue derivation, paint/mark purity, win and wrong-fill checks)
 - `test/games-sudoku.test.ts` — unit tests for the 数独 rules (placement legality, solver, uniqueness, generator validity, conflicts, candidates)
+- `test/games-solitaire.test.ts` — unit tests for the 纸牌接龙 rules (deck, deal, stacking rules, stock draw/recycle, segment move, foundation win)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

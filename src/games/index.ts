@@ -27,6 +27,7 @@ import fruit3d from './fruit3d'
 import pinball3d from './pinball3d'
 import nonogram from './nonogram'
 import sudoku from './sudoku'
+import solitaire from './solitaire'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -57,7 +58,8 @@ const games: GameModule[] = [
   fruit3d,
   pinball3d,
   nonogram,
-  sudoku
+  sudoku,
+  solitaire
 ]
 
 export default games

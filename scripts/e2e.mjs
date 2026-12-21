@@ -43,7 +43,8 @@ const EXPECTED_GAMES = [
   { id: 'fruit3d', name: '切水果', category: '3d', accent: '#e84cff' },
   { id: 'pinball3d', name: '弹珠台', category: '3d', accent: '#ffc24d' },
   { id: 'nonogram', name: '数织', category: 'puzzle', accent: '#6e7f92' },
-  { id: 'sudoku', name: '数独', category: 'puzzle', accent: '#8b5cf6' }
+  { id: 'sudoku', name: '数独', category: 'puzzle', accent: '#8b5cf6' },
+  { id: 'solitaire', name: '纸牌接龙', category: 'card', accent: '#f59e0b' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')
@@ -176,6 +177,7 @@ try {
 
   // 所有卡片尺寸一致 —— 中英文混排时 line-height: normal 会给出不同行高，导致卡片高低不齐
   const sizes = await evaluate(`(() => {
+    document.querySelectorAll('.game-card').forEach((c) => c.getAnimations().forEach((a) => a.finish()))
     const rects = [...document.querySelectorAll('.game-card')].map(c => c.getBoundingClientRect())
     const w = rects[0].width
     const h = rects[0].height

@@ -1,0 +1,159 @@
+
+// 纸牌接龙：橙色主题，牌桌嵌在外壳屏幕内
+.st-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.st-moves strong {
+  color: #f59e0b;
+}
+
+.st-time {
+  font-variant-numeric: tabular-nums;
+  color: #8fa0b8;
+}
+
+.st-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 2px 0 6px;
+}
+
+.st-left {
+  display: flex;
+  gap: 6px;
+}
+
+.st-foundations {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  justify-content: flex-end;
+}
+
+.st-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  width: 100%;
+  padding-top: 4px;
+}
+
+.st-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 40px;
+}
+
+.st-slot {
+  aspect-ratio: 0.72;
+  border: 1px dashed #3a4260;
+  border-radius: 4px;
+  background: rgba(245, 158, 11, 0.05);
+}
+
+.st-slot.foundation::after {
+  content: "A";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3a4260;
+  font-size: 14px;
+}
+
+.st-slot.stock::after {
+  content: "↻";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3a4260;
+  font-size: 14px;
+}
+
+.st-card {
+  aspect-ratio: 0.72;
+  border-radius: 4px;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  cursor: pointer;
+}
+
+.st-card.back {
+  background: #3a2a10;
+  border: 1px solid #f59e0b;
+}
+
+.st-card.back::after {
+  content: "🂠";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f59e0b;
+  font-size: 12px;
+}
+
+.st-card.moving {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  transform: translateY(-4px);
+}
+
+.st-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.st-overlay[hidden] {
+  display: none;
+}
+
+.st-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.st-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #f59e0b;
+}
+
+.st-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.st-btn {
+  padding: 6px 18px;
+  border: 1px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.st-btn:hover {
+  background: #f59e0b;
+  color: #1c2329;
+}
