@@ -29,6 +29,7 @@ import nonogram from './nonogram'
 import sudoku from './sudoku'
 import solitaire from './solitaire'
 import whack from './whack'
+import archery3d from './archery3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -61,7 +62,8 @@ const games: GameModule[] = [
   nonogram,
   sudoku,
   solitaire,
-  whack
+  whack,
+  archery3d
 ]
 
 export default games
