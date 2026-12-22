@@ -1,0 +1,133 @@
+
+// 打地鼠：青色主题，洞口嵌在外壳屏幕内
+.wh-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.wh-score strong {
+  color: #0097a7;
+}
+
+.wh-combo {
+  font-size: 11px;
+  color: #ffd93d;
+  min-width: 40px;
+  text-align: center;
+}
+
+.wh-time {
+  font-variant-numeric: tabular-nums;
+  color: #8fa0b8;
+}
+
+.wh-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  aspect-ratio: 1;
+}
+
+.wh-hole {
+  position: relative;
+  border-radius: 50%;
+  background: radial-gradient(circle, #0a0d10 55%, #2a343c 78%);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.8);
+  overflow: hidden;
+  touch-action: none;
+}
+
+.wh-mole {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  transform: translateY(110%);
+  transition: transform 0.12s ease-out;
+  pointer-events: none;
+}
+
+.wh-hole.up .wh-mole {
+  transform: translateY(8%);
+}
+
+.wh-mole-body {
+  width: 68%;
+  aspect-ratio: 0.78;
+  border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 40% 32%, #d9a06a, #8a5a30 85%);
+  position: relative;
+  box-shadow: inset -4px -6px 10px rgba(0, 0, 0, 0.4);
+}
+
+.wh-mole-body::before,
+.wh-mole-body::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  width: 20%;
+  height: 16%;
+  border-radius: 50%;
+  background: #1c1408;
+}
+
+.wh-mole-body::before { left: 22% }
+.wh-mole-body::after { right: 22% }
+
+.wh-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.wh-overlay[hidden] {
+  display: none;
+}
+
+.wh-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.wh-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #0097a7;
+}
+
+.wh-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.wh-overlay-content strong {
+  color: #0097a7;
+}
+
+.wh-btn {
+  padding: 6px 18px;
+  border: 1px solid #0097a7;
+  background: rgba(0, 151, 167, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.wh-btn:hover {
+  background: #0097a7;
+  color: #fff;
+}

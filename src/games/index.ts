@@ -28,6 +28,7 @@ import pinball3d from './pinball3d'
 import nonogram from './nonogram'
 import sudoku from './sudoku'
 import solitaire from './solitaire'
+import whack from './whack'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -59,7 +60,8 @@ const games: GameModule[] = [
   pinball3d,
   nonogram,
   sudoku,
-  solitaire
+  solitaire,
+  whack
 ]
 
 export default games
