@@ -1,0 +1,84 @@
+
+// 3D 打地鼠：青色主题，外壳屏幕内的 HUD
+.wh3-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8ced6;
+}
+
+.wh3-score strong {
+  color: #22d3ee;
+}
+
+.wh3-combo {
+  font-size: 11px;
+  color: #ffd93d;
+  min-width: 40px;
+  text-align: center;
+}
+
+.wh3-time {
+  font-variant-numeric: tabular-nums;
+  color: #8fa0b8;
+}
+
+.wh3-status {
+  text-align: center;
+  font-size: 11px;
+  color: #8fa0b8;
+  min-height: 16px;
+}
+
+.wh3-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 6, 12, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.wh3-overlay[hidden] {
+  display: none;
+}
+
+.wh3-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.wh3-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #22d3ee;
+}
+
+.wh3-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.wh3-overlay-content strong {
+  color: #22d3ee;
+}
+
+.wh3-btn {
+  padding: 6px 18px;
+  border: 1px solid #22d3ee;
+  background: rgba(34, 211, 238, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.wh3-btn:hover {
+  background: #22d3ee;
+  color: #1c2329;
+}

@@ -30,6 +30,7 @@ import sudoku from './sudoku'
 import solitaire from './solitaire'
 import whack from './whack'
 import archery3d from './archery3d'
+import whack3d from './whack3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -63,7 +64,8 @@ const games: GameModule[] = [
   sudoku,
   solitaire,
   whack,
-  archery3d
+  archery3d,
+  whack3d
 ]
 
 export default games
