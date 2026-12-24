@@ -3,7 +3,7 @@ import { GameModule } from "../types"
 import "./style.less"
 
 // 吃豆人图标：张嘴的豆人与小豆
-const ICON = `<svg viewBox="0 0 40 0 40" xmlns="http://www.w3.org/2000/svg">
+const ICON = `<svg viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
   <g class="ic-crawl">
     <circle cx="20" cy="20" r="13" fill="#ffe66d" stroke="#b07cff" stroke-width="2"/>
     <circle cx="12" cy="18" r="3" fill="#140e1f"/>
