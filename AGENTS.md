@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 台球, 切水果, 弹珠台, 数织, 数独, 纸牌接龙, 打地鼠, 射箭, 3D打地鼠, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 台球, 切水果, 弹珠台, 数织, 数独, 纸牌接龙, 打地鼠, 射箭, 3D打地鼠, 吃豆人, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -207,6 +207,11 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/whack3d/logic.ts` | 3D打地鼠 mole spawn, rise/stay timing, hit and combo as pure functions |
 | `src/games/whack3d/Whack3D.ts` | 3D打地鼠 controller: 3×3 hole grid, mole InstancedMesh, raycast hits |
 | `src/games/whack3d/style.less` | 3D打地鼠 styles (imported by the module, cyan theme) |
+| `src/games/pacman/index.ts` | 吃豆人 game module: injects the console template, declares `theme: 'pacman'` |
+| `src/games/pacman/logic.ts` | 吃豆人 map parsing, movement, dot eating and ghost BFS AI as pure functions |
+| `src/games/pacman/levels.ts` | 吃豆人 level map data (string arrays) |
+| `src/games/pacman/Pacman.ts` | 吃豆人 controller: grid rendering, player input and ghost turn scheduling |
+| `src/games/pacman/style.less` | 吃豆人 styles (imported by the module, violet theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -351,6 +356,7 @@ export class Game {
 - `test/games-whack.test.ts` — unit tests for the 打地鼠 rules (spawn waves, timing, combo window, miss limit)
 - `test/games-archery3d.test.ts` — unit tests for the 射箭 rules (trajectory, gravity/wind drift, ring scoring, miss)
 - `test/games-whack3d.test.ts` — unit tests for the 3D打地鼠 rules (spawn waves, rise/stay timing, hit scoring, combo window, miss limit)
+- `test/games-pacman.test.ts` — unit tests for the 吃豆人 rules (map parsing, movement, dot eating, ghost BFS AI, win/lose)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 
