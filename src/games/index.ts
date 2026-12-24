@@ -32,6 +32,7 @@ import whack from './whack'
 import archery3d from './archery3d'
 import whack3d from './whack3d'
 import pacman from './pacman'
+import slidingPuzzle from './sliding-puzzle'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -67,7 +68,8 @@ const games: GameModule[] = [
   whack,
   archery3d,
   whack3d,
-  pacman
+  pacman,
+  slidingPuzzle
 ]
 
 export default games
