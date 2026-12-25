@@ -35,6 +35,7 @@ import pacman from './pacman'
 import slidingPuzzle from './sliding-puzzle'
 import matchingLink from './matching-link'
 import rhythm from './rhythm'
+import race3d from './race3d'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -73,7 +74,8 @@ const games: GameModule[] = [
   pacman,
   slidingPuzzle,
   matchingLink,
-  rhythm
+  rhythm,
+  race3d
 ]
 
 export default games
