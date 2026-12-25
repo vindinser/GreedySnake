@@ -50,7 +50,8 @@ const EXPECTED_GAMES = [
   { id: 'whack3d', name: '3D打地鼠', category: '3d', accent: '#22d3ee' },
   { id: 'pacman', name: '吃豆人', category: 'arcade', accent: '#b07cff' },
   { id: 'sliding-puzzle', name: '滑动拼图', category: 'puzzle', accent: '#e8b23a' },
-  { id: 'matching-link', name: '连连看', category: 'puzzle', accent: '#4e9e6b' }
+  { id: 'matching-link', name: '连连看', category: 'puzzle', accent: '#4e9e6b' },
+  { id: 'rhythm', name: '节奏打拍', category: 'arcade', accent: '#5b8def' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')

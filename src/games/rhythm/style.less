@@ -1,0 +1,133 @@
+
+// 节奏打拍：钢蓝主题，节拍圆点嵌在外壳屏幕内
+.rh-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 12px;
+  color: #c8d8f5;
+}
+
+.rh-level strong,
+.rh-score strong {
+  color: #5b8def;
+}
+
+.rh-feedback {
+  width: 100%;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  height: 20px;
+  line-height: 20px;
+  color: #8fb4e8;
+}
+
+.rh-feedback.perfect {
+  color: #ffd93d;
+  text-shadow: 0 0 8px rgba(255, 217, 61, 0.6);
+}
+
+.rh-feedback.good {
+  color: #6fc189;
+}
+
+.rh-feedback.miss {
+  color: #ff5a3c;
+}
+
+.rh-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  flex-wrap: wrap;
+  padding: 8px 4px;
+}
+
+.rh-dot {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #16202e;
+  border: 2px solid #2a3a52;
+  transition: background 0.08s, box-shadow 0.08s, transform 0.08s;
+}
+
+// 听拍/节拍器点亮
+.rh-dot.on {
+  background: #5b8def;
+  border-color: #7fa5f5;
+  box-shadow: 0 0 10px rgba(91, 141, 239, 0.7);
+}
+
+// 玩家命中闪烁
+.rh-dot.hit-perfect {
+  background: #ffd93d;
+  border-color: #ffe98a;
+  transform: scale(1.15);
+}
+
+.rh-dot.hit-good {
+  background: #6fc189;
+  border-color: #93d4ae;
+  transform: scale(1.15);
+}
+
+.rh-dot.hit-miss {
+  background: #ff5a3c;
+  border-color: #ff8a6c;
+  transform: scale(1.15);
+}
+
+.rh-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(6, 12, 22, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.rh-overlay[hidden] {
+  display: none;
+}
+
+.rh-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.rh-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #5b8def;
+}
+
+.rh-overlay-content h2.lose {
+  color: #ff5a3c;
+}
+
+.rh-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.rh-btn {
+  padding: 6px 18px;
+  border: 1px solid #5b8def;
+  background: rgba(91, 141, 239, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.rh-btn:hover {
+  background: #5b8def;
+  color: #16202e;
+}
