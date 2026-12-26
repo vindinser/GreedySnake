@@ -53,7 +53,8 @@ const EXPECTED_GAMES = [
   { id: 'matching-link', name: '连连看', category: 'puzzle', accent: '#4e9e6b' },
   { id: 'rhythm', name: '节奏打拍', category: 'arcade', accent: '#5b8def' },
   { id: 'race3d', name: '3D赛车', category: '3d', accent: '#1565c0' },
-  { id: 'match3', name: '消消乐', category: 'puzzle', accent: '#e53935' }
+  { id: 'match3', name: '消消乐', category: 'puzzle', accent: '#e53935' },
+  { id: 'maze-run', name: '迷宫跑', category: 'puzzle', accent: '#e84cff' }
 ]
 const EXPECTED_COUNT = EXPECTED_GAMES.length
 const EXPECTED_NAMES = EXPECTED_GAMES.map(g => g.name).join('|')

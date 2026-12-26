@@ -1,0 +1,106 @@
+
+// 迷宫跑：品红主题，迷宫网格与球嵌在外壳屏幕内
+.mr-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 11px;
+  color: #f3d6ff;
+}
+
+.mr-moves strong,
+.mr-best strong {
+  color: #e84cff;
+}
+
+.mr-board {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  grid-template-rows: repeat(12, 1fr);
+  gap: 1px;
+  padding: 4px;
+  background: rgba(232, 76, 255, 0.1);
+  border-radius: 6px;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.mr-cell {
+  background: #2a1a33;
+  border-radius: 3px;
+  user-select: none;
+  touch-action: none;
+}
+
+// 空地
+.mr-cell.floor {
+  background: #4a3358;
+}
+
+// 墙
+.mr-cell.wall {
+  background: #3a2444;
+  opacity: 0.75;
+}
+
+// 入口 / 出口
+.mr-cell.entrance {
+  background: #e84cff;
+}
+
+.mr-cell.goal {
+  background: #ffb3a8;
+}
+
+// 球
+.mr-cell.ball {
+  background: #ff7ae0;
+  box-shadow: 0 0 8px rgba(255, 122, 224, 0.8);
+}
+
+.mr-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(18, 6, 28, 0.82);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.mr-overlay[hidden] {
+  display: none;
+}
+
+.mr-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.mr-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #e84cff;
+}
+
+.mr-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.mr-btn {
+  padding: 6px 18px;
+  border: 1px solid #e84cff;
+  background: rgba(232, 76, 255, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.mr-btn:hover {
+  background: #e84cff;
+  color: #2a1a33;
+}
