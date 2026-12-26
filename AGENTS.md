@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 台球, 切水果, 弹珠台, 数织, 数独, 纸牌接龙, 打地鼠, 射箭, 3D打地鼠, 吃豆人, 滑动拼图, 连连看, 节奏打拍, 3D赛车, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
+Browser mini-game collection (currently: Greedy Snake, 游龙52式, 2048, 扫雷, 翻牌配对, 打砖块, 生命游戏, 五子棋, 推箱子, 黑白棋, 21点, 台球, 切水果, 弹珠台, 数织, 数独, 纸牌接龙, 打地鼠, 射箭, 3D打地鼠, 吃豆人, 滑动拼图, 连连看, 节奏打拍, 3D赛车, 消消乐, 小行星, 霓虹贪吃蛇, 弹跳方块, 立体魔方, 3D 俄罗斯方块, 3D 保龄球, 立体井字棋, 3D 堆堆塔, 隧道跑酷, 3D 空气曲棍球, 重力迷宫, 3D 太空侵略者) — TypeScript + webpack, no backend, no framework. DOM manipulation via `document.querySelector` and `offsetLeft/offsetTop`.
 
 ## Quick Start
 
@@ -229,6 +229,10 @@ Every game builds on these instead of re-implementing timers, input, audio and p
 | `src/games/race3d/logic.ts` | 3D赛车 lane/speed/obstacle stepping, collision and solvable spawning as pure functions |
 | `src/games/race3d/Race3D.ts` | 3D赛车 controller: straight three-lane track, camera follow and obstacle instances |
 | `src/games/race3d/style.less` | 3D赛车 styles (imported by the module, cobalt theme) |
+| `src/games/match3/index.ts` | 消消乐 game module: injects the console template, declares `theme: 'match3'` |
+| `src/games/match3/logic.ts` | 消消乐 match detection, swap resolution, gravity refill, cascade scoring and deadlock reshuffle as pure functions |
+| `src/games/match3/Match3.ts` | 消消乐 controller: 8×8 gem grid, tap-to-swap input and level progression |
+| `src/games/match3/style.less` | 消消乐 styles (imported by the module, orange-red theme) |
 | `src/ui/cardFace.ts` | Shared card primitives — the single definition of suits and ranks, used by 游龙52式 and 翻牌配对 |
 
 Four classes in `src/moduls/` (note: directory is misspelled as "moduls"):
@@ -378,6 +382,7 @@ export class Game {
 - `test/games-matching-link.test.ts` — unit tests for the 连连看 rules (pairing, ≤2-turn connection, hint, deadlock reshuffle)
 - `test/games-rhythm.test.ts` — unit tests for the 节奏打拍 rules (beat sequence, match judgment, fail penalty, level progression)
 - `test/games-race3d.test.ts` — unit tests for the 3D赛车 rules (lane switching, speed modes, collision, solvable spawning)
+- `test/games-match3.test.ts` — unit tests for the 消消乐 rules (match detection, swap resolution, gravity, cascade, deadlock reshuffle)
 - `test/smoke.test.ts` — registry integrity (unique ids, every game has a valid `accent` and a known `category`) plus mounting **every** game in the registry twice, asserting no exception and **no timers left behind** after `destroy()` (fake timers + `vi.getTimerCount()` compared against a per-mount baseline)
 - `scripts/e2e.mjs` — zero-dependency CDP script driving headless Chromium over `dist/`: routing, deep links, browser back, theme switching, score persistence, 2048 tile alignment, and a clean console
 

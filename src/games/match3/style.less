@@ -1,0 +1,138 @@
+
+// 消消乐：橙红主题，宝石网格嵌在外壳屏幕内
+.m3-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0 4px;
+  font-size: 11px;
+  color: #f5c9c4;
+}
+
+.m3-score strong {
+  color: #e53935;
+}
+
+.m3-target strong,
+.m3-level strong {
+  color: #ffb3a8;
+}
+
+.m3-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  gap: 2px;
+  padding: 4px;
+  background: rgba(229, 57, 53, 0.12);
+  border-radius: 6px;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.m3-gem {
+  background: #2a1416;
+  border-radius: 4px;
+  position: relative;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.m3-gem.selected {
+  outline: 2px solid #ffd93d;
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.m3-gem.cursor {
+  outline: 2px solid #ffb3a8;
+  outline-offset: -2px;
+  z-index: 2;
+}
+
+.m3-gem.pop {
+  animation: m3-pop 0.22s ease-out;
+}
+
+@keyframes m3-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 0.4;
+  }
+  100% {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+.m3-gem.t1 {
+  background: #e53935;
+}
+.m3-gem.t2 {
+  background: #f59e0b;
+}
+.m3-gem.t3 {
+  background: #ffd93d;
+}
+.m3-gem.t4 {
+  background: #4e9e6b;
+}
+.m3-gem.t5 {
+  background: #2f80ed;
+}
+
+.m3-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 6, 8, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.m3-overlay[hidden] {
+  display: none;
+}
+
+.m3-overlay-content {
+  text-align: center;
+  color: #fff;
+}
+
+.m3-overlay-content h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  color: #e53935;
+}
+
+.m3-overlay-content p {
+  font-size: 13px;
+  margin: 4px 0 12px;
+}
+
+.m3-btn {
+  padding: 6px 18px;
+  border: 1px solid #e53935;
+  background: rgba(229, 57, 53, 0.3);
+  color: #fff;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+.m3-btn:hover {
+  background: #e53935;
+  color: #2a1416;
+}

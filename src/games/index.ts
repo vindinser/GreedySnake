@@ -36,6 +36,7 @@ import slidingPuzzle from './sliding-puzzle'
 import matchingLink from './matching-link'
 import rhythm from './rhythm'
 import race3d from './race3d'
+import match3 from './match3'
 
 // 游戏注册表：新增小游戏只需在此追加一项
 const games: GameModule[] = [
@@ -75,7 +76,8 @@ const games: GameModule[] = [
   slidingPuzzle,
   matchingLink,
   rhythm,
-  race3d
+  race3d,
+  match3
 ]
 
 export default games
